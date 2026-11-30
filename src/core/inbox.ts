@@ -384,11 +384,19 @@ export function demoteReviewed(turn: Turn, verdicts: { login: string; state: str
   return { whose: "them", reasons: [reason] };
 }
 
-/** @returns The approvals and change requests that stand from people other than the viewer and the author, bots left out. */
+/**
+ * An approval GitHub doesn't count, while its review decision still says a review is required, answers nothing:
+ * branch rules may want more approvals, a code owner's, or one from someone other than the last pusher, as when a
+ * reviewer pushed to a bot's branch and then approved it. Above a stack's base the decision is empty, and every
+ * approval counts.
+ * @returns The approvals and change requests that stand from people other than the viewer and the author, bots left out.
+ */
 function humanVerdicts(pull: RawInboxPull, viewer: string): { login: string; state: string }[] {
+  const approvalsCount = pull.reviewDecision !== "REVIEW_REQUIRED";
   return pull.latestOpinionatedReviews.nodes.flatMap(({ state, author }) => {
     if (!author || author.login === viewer || author.login === pull.author?.login || isBot(author.login, author.__typename)) return [];
-    return state === "APPROVED" || state === "CHANGES_REQUESTED" ? { login: author.login, state } : [];
+    if (state === "CHANGES_REQUESTED" || (state === "APPROVED" && approvalsCount)) return { login: author.login, state };
+    return [];
   });
 }
 

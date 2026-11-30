@@ -525,7 +525,7 @@ describe("inboxCategories", () => {
   test("moves a review request another person approved or rejected out of the viewer's turn and off the badge", () => {
     const inbox = buildInbox(
       buildRaw([
-        buildPull(1, verdict("alice", "APPROVED")),
+        buildPull(1, { ...verdict("alice", "APPROVED"), reviewDecision: "APPROVED" }),
         buildPull(2, verdict("bob", "CHANGES_REQUESTED")),
         buildPull(3, verdict("coderabbitai", "CHANGES_REQUESTED", "Bot")),
         buildPull(4, verdict("hubot", "APPROVED")),
@@ -544,6 +544,19 @@ describe("inboxCategories", () => {
       reasons: [{ code: "changes-by-other", who: ["bob"] }],
     });
     expect(inbox.turnCount).toBe(3);
+  });
+
+  test("keeps a review request the viewer's turn while GitHub doesn't count another person's approval", () => {
+    // Such as a reviewer who pushed to a bot's branch and then approved: the last pusher's approval doesn't count.
+    const inbox = buildInbox(
+      buildRaw([
+        buildPull(1, { ...verdict("alice", "APPROVED"), reviewDecision: "REVIEW_REQUIRED" }),
+        buildPull(2, { ...verdict("alice", "APPROVED"), reviewDecision: null }),
+      ]),
+      0,
+    );
+    expect(shapeOf(inboxCategories(inbox))).toEqual({ requested: [[1]], "approved-by-other": [[2]] });
+    expect(inbox.turnCount).toBe(1);
   });
 
   test("keeps the pull requests the searches found but nothing waits on under everything else", () => {
