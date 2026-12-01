@@ -181,6 +181,10 @@ export const Balloon: Story = { args: { show: "balloon" } };
 export const Surf: Story = { args: { show: "surf" } };
 /** The rival bull shows up instead and judges the merge harshly. Rarest of all. */
 export const Bull: Story = { args: { show: "bull" } };
+/** She shakes, asks what is happening to her, and bursts out of a starburst as a pixel-art cow. Rare. */
+export const Bake: Story = { args: { show: "bake" } };
+/** The transformation held at its flash, the moment the ASCII cow turns into the pixel cow. */
+export const BakeFlash: Story = { args: { show: "bake", moment: 0.385 } };
 
 // Moments: news the viewer watches happen.
 
