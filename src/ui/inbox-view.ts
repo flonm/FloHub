@@ -1,4 +1,6 @@
 import { formatAge } from "../core/age";
+import { MOMENTS } from "../core/cow";
+import { MAIL_PILE, renderHammock, renderMailPile } from "./inbox-cows";
 import { INBOX_PERIOD_MINUTES } from "../api/inbox-sync";
 import type { FailureCode } from "../api/github";
 import {
@@ -217,13 +219,14 @@ export function renderInbox(state: InboxViewState, actions: InboxViewActions): H
   if (problem && (blocksInbox(problem) || !inbox)) return [renderProblem(problem, actions)];
   if (!inbox) return [renderSkeleton()];
   if (isEmptyInbox(inbox)) {
-    return [
-      blank(
-        "check",
-        state.fun ? "Inbox zero. The merge cow is proud of you." : "Nothing to review",
-        `No review requests and no open pull requests${state.scope ? ` in ${state.scope}` : ""}. FloHub checks again every ${INBOX_PERIOD_MINUTES} minutes.`,
-      ),
-    ];
+    const empty = blank(
+      "check",
+      state.fun ? MOMENTS.hammock.lines[0] : "Nothing to review",
+      `No review requests and no open pull requests${state.scope ? ` in ${state.scope}` : ""}. FloHub checks again every ${INBOX_PERIOD_MINUTES} minutes.`,
+    );
+    // In fun mode the merge cow takes her hammock in place of the check mark.
+    if (state.fun) empty.querySelector(".blank-icon")?.replaceWith(renderHammock());
+    return [empty];
   }
   const categories = inboxCategories(inbox, state.everything?.loaded?.groups);
   const inInbox = new Set((inbox.other ?? []).flatMap((entry) => entry.pulls.map((pull) => pull.url)));
@@ -315,6 +318,7 @@ function renderSection(
   body.hidden = !open;
   section.append(heading, body);
   if (!open) return section;
+  if (kind === "you" && state.fun && parts.total >= MAIL_PILE) body.append(renderMailPile(parts.total));
   body.append(...renderParts(kind, parts, inInbox, state, actions));
   if (kind === "other" && state.everything) body.append(renderEverything(state.everything, parts.now, actions));
   return section;

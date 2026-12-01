@@ -1,0 +1,115 @@
+import { type CowShow, isMoment, isRare, isTrick, MOMENT_NAMES, showLabel, TRICK_NAMES } from "./cow";
+
+/** The cow collection, in sync storage. */
+export const DEX_KEY = "cowDex";
+
+/**
+ * The cow collection: how often the viewer witnessed each show, and how many merges they watched, which the merge cow
+ * remembers.
+ */
+export interface CowDex {
+  seen: Partial<Record<CowShow, number>>;
+  merges: number;
+}
+
+/** How the merge cow looks after all the merges she saw with the viewer. */
+export type CowRank = "calf" | "bell" | "beard";
+
+/** How many merges earn her a gold bell, and a beard on top. */
+export const BELL_MERGES = 100;
+export const BEARD_MERGES = 500;
+
+/**
+ * @param stored What sync storage holds under {@link DEX_KEY}.
+ * @returns The collection it holds; an empty one for anything else, and without shows a later version dropped.
+ */
+export function dexFrom(stored: unknown): CowDex {
+  const record = typeof stored === "object" && stored !== null ? (stored as Record<string, unknown>) : {};
+  const seen: CowDex["seen"] = {};
+  const storedSeen = typeof record.seen === "object" && record.seen !== null ? (record.seen as Record<string, unknown>) : {};
+  for (const [name, count] of Object.entries(storedSeen)) {
+    if ((isTrick(name) || isMoment(name)) && typeof count === "number" && count > 0) seen[name] = Math.floor(count);
+  }
+  const merges = typeof record.merges === "number" && record.merges > 0 ? Math.floor(record.merges) : 0;
+  return { seen, merges };
+}
+
+/**
+ * @param dex The collection.
+ * @param show The show the viewer just witnessed.
+ * @param merge Whether it celebrated a merge, which the merge cow counts.
+ * @returns The collection with the show counted.
+ */
+export function witness(dex: CowDex, show: CowShow, merge: boolean): CowDex {
+  return { seen: { ...dex.seen, [show]: (dex.seen[show] ?? 0) + 1 }, merges: dex.merges + (merge ? 1 : 0) };
+}
+
+/** @param merges How many merges the viewer watched. @returns How the merge cow looks for it. */
+export function rankOf(merges: number): CowRank {
+  if (merges >= BEARD_MERGES) return "beard";
+  return merges >= BELL_MERGES ? "bell" : "calf";
+}
+
+/** @returns The cow collection. */
+export async function readDex(): Promise<CowDex> {
+  const stored = await chrome.storage.sync.get(DEX_KEY);
+  return dexFrom(stored[DEX_KEY]);
+}
+
+/** The last count under way, which the next waits for, so two counted together don't overwrite each other. */
+let recording: Promise<null> = Promise.resolve(null);
+
+/**
+ * Counts a show in the collection, in every browser the profile syncs to. Counts made on this page go one after the
+ * other; another tab counting at the very same moment may still win over this one.
+ * @param show The show the viewer witnessed.
+ * @param merge Whether it celebrated a merge.
+ * @returns The collection with it counted.
+ */
+export async function recordShow(show: CowShow, merge: boolean): Promise<CowDex> {
+  const before = recording;
+  const { promise, resolve: done } = Promise.withResolvers<null>();
+  recording = promise;
+  try {
+    await before;
+    const dex = witness(await readDex(), show, merge);
+    await chrome.storage.sync.set({ [DEX_KEY]: dex });
+    return dex;
+  } finally {
+    done(null);
+  }
+}
+
+/** One card in the cow collection. */
+export interface DexCard {
+  name: CowShow;
+  /** Its name, or null while the viewer hasn't found it. */
+  label: string | null;
+  count: number;
+  /** Whether it is rare, which makes its card shine once found. */
+  rare: boolean;
+}
+
+/** One page of the collection: the merge tricks, or the moments. */
+export interface DexPage {
+  title: string;
+  cards: DexCard[];
+  found: number;
+}
+
+/**
+ * @param dex The collection.
+ * @returns Its pages, every card in place, the ones not found yet without a name, so the viewer knows how many are
+ *   left but not what they are.
+ */
+export function dexPages(dex: CowDex): DexPage[] {
+  const card = (name: CowShow): DexCard => {
+    const count = dex.seen[name] ?? 0;
+    return { name, label: count > 0 ? showLabel(name) : null, count, rare: isRare(name) };
+  };
+  const page = (title: string, names: readonly CowShow[]): DexPage => {
+    const cards = names.map((name) => card(name));
+    return { title, cards, found: cards.filter((entry) => entry.count > 0).length };
+  };
+  return [page("Merge tricks", TRICK_NAMES), page("Moments", MOMENT_NAMES)];
+}

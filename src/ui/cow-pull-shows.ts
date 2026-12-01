@@ -1,0 +1,772 @@
+import { el } from "./dom";
+import { actor, art, bubble, cowBody, type Show } from "./cow-parts";
+
+/**
+ * The shows that greet a pull request the moment the viewer opens it, for what it is (a revert, a huge diff, a stale
+ * one), and the ones that celebrate a merge in place of a trick, for when it happens (a Friday afternoon, the first of
+ * a morning, past bedtime).
+ */
+
+/**
+ * Two cows trot in from both edges, meet in the middle under a sign, push head against head and back off. Neither
+ * wins: the conflict is still there.
+ */
+const conflict: Show<[moo: string, reply: string]> = {
+  ms: 7000,
+  css: `
+.conflict-cow { animation-duration: var(--show); animation-fill-mode: both; }
+.conflict-left { animation-name: conflict-left, conflict-shove; }
+.conflict-right { animation-name: conflict-right, conflict-shove; }
+.conflict-right .cow { scale: -1 1; }
+.conflict-left .moo { animation: conflict-moo var(--show) step-end both; }
+/* Out of the flow, so a long reply doesn't widen her and keep the heads apart. */
+.conflict-right .moo {
+  position: absolute;
+  right: 64px;
+  bottom: calc(100% + 4px);
+  margin: 0;
+  animation: conflict-reply var(--show) step-end both;
+}
+.conflict-sign {
+  left: calc(50vw - 70px);
+  bottom: 150px;
+  padding: 4px 12px;
+  border: 1px solid var(--borderColor-danger-emphasis, #cf222e);
+  border-radius: 12px;
+  background: var(--bgColor-danger-muted, #ffebe9);
+  color: var(--fgColor-danger, #d1242f);
+  font: 700 14px/1.4 var(--fontStack-sansSerif, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif);
+  white-space: nowrap;
+  animation: conflict-sign var(--show) both;
+}
+@keyframes conflict-left {
+  0% { transform: translateX(var(--offstage-left)); animation-timing-function: ease-out; }
+  28%, 70% { transform: translateX(calc(50vw - 150px)); animation-timing-function: ease-in; }
+  100% { transform: translateX(var(--offstage-left)); }
+}
+@keyframes conflict-right {
+  0% { transform: translateX(var(--offstage-right)); animation-timing-function: ease-out; }
+  28%, 70% { transform: translateX(calc(50vw - 10px)); animation-timing-function: ease-in; }
+  100% { transform: translateX(var(--offstage-right)); }
+}
+/* Both move together: as one cow pushes forward, the other gives way. */
+@keyframes conflict-shove {
+  0%, 30%, 66%, 100% { translate: 0 0; }
+  36% { translate: 14px 0; }
+  42% { translate: -14px 0; }
+  48% { translate: 18px 0; }
+  54% { translate: -18px 0; }
+  60% { translate: 8px 0; }
+}
+@keyframes conflict-moo { 0% { opacity: 0; } 32% { opacity: 1; } 68%, 100% { opacity: 0; } }
+@keyframes conflict-reply { 0% { opacity: 0; } 40% { opacity: 1; } 68%, 100% { opacity: 0; } }
+@keyframes conflict-sign {
+  0%, 27% { opacity: 0; scale: 0.4; }
+  30% { opacity: 1; scale: 1.3; }
+  34%, 66% { opacity: 1; scale: 1; }
+  70%, 100% { opacity: 0; scale: 1; }
+}
+`,
+  build: (moo, reply) => [
+    actor("conflict-sign", el("span", {}, "💥 CONFLICT")),
+    actor("conflict-cow conflict-left", bubble(moo), cowBody()),
+    actor("conflict-cow conflict-right", bubble(reply), cowBody()),
+  ],
+};
+
+/** The sans-serif font GitHub uses, for signs. */
+const SANS = `var(--fontStack-sansSerif, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif)`;
+
+/**
+ * @param className The prop's class, which places it on her.
+ * @param text What it shows, if anything.
+ * @returns A prop she wears or holds, placed over her by its class inside her `.body`.
+ */
+function prop(className: string, text?: string): HTMLElement {
+  return el("span", { class: className }, text);
+}
+
+/**
+ * @param parts Props to add to her.
+ * @returns The cow with the props on her, placed by their own classes, so they move with every pose.
+ */
+function cowWith(...parts: HTMLElement[]): HTMLElement {
+  const body = cowBody();
+  body.append(...parts);
+  return body;
+}
+
+/** She staggers in under a box the size of a fridge, the diff's size on its side, buckles in the middle and staggers on. */
+const fridge: Show = {
+  ms: 8000,
+  css: `
+.fridge { animation: fridge var(--show) both; }
+.fridge .moo { animation: fridge-moo var(--show) step-end both; }
+.fridge-load { position: relative; display: flex; flex-direction: column; align-items: flex-start; transform-origin: 50% 100%; animation: fridge-stagger 900ms ease-in-out infinite alternate; }
+/* About four times her width and taller than she is, so it towers over her. */
+.fridge-box {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 560px;
+  height: 230px;
+  margin: 0 0 -2px -205px;
+  padding: 8px 14px;
+  font-size: 20px;
+  line-height: 1.5;
+  border: 2px solid var(--fgColor-muted, #59636e);
+  border-radius: 4px;
+  background: var(--bgColor-attention-muted, #fff8c5);
+  text-align: center;
+  font-weight: 700;
+  animation: fridge-sink var(--show) both;
+}
+.fridge-box .fridge-plus { color: var(--fgColor-success, #1a7f37); }
+.fridge-box .fridge-minus { color: var(--fgColor-danger, #d1242f); }
+.fridge .cow { transform-origin: 50% 100%; animation: trot 450ms ease-in-out infinite alternate, fridge-buckle var(--show) both; }
+.fridge-sweat { position: absolute; left: 152px; top: 236px; font-size: 16px; animation: fridge-sweat var(--show) both; }
+@keyframes fridge {
+  0% { transform: translateX(var(--offstage-left)); animation-timing-function: ease-out; }
+  40%, 62% { transform: translateX(calc(50vw - 110px)); animation-timing-function: ease-in; }
+  100% { transform: translateX(var(--offstage-right)); }
+}
+@keyframes fridge-stagger { from { rotate: -4deg; } to { rotate: 4deg; } }
+@keyframes fridge-buckle { 0%, 42%, 60%, 100% { scale: 1 1; } 46%, 56% { scale: 1.06 0.78; } }
+@keyframes fridge-sink { 0%, 42%, 60%, 100% { translate: 0 0; } 46%, 56% { translate: 0 18px; } }
+@keyframes fridge-sweat { 0%, 44% { opacity: 0; translate: 0 0; } 48% { opacity: 1; } 70% { opacity: 1; translate: 6px 14px; } 74%, 100% { opacity: 0; translate: 6px 18px; } }
+@keyframes fridge-moo { 0% { opacity: 0; } 44% { opacity: 1; } 82% { opacity: 0; } }
+`,
+  build: (moo) => {
+    const box = el("pre", { class: "fridge-box" });
+    const label = el("span");
+    label.append(el("span", { class: "fridge-plus" }, "+2,847"), " ", el("span", { class: "fridge-minus" }, "−12"), "\n↑ THIS SIDE UP ↑\nFRAGILE · 214 FILES");
+    box.append(label);
+    const load = el("div", { class: "fridge-load" });
+    load.append(box, cowBody(), prop("fridge-sweat", "💦"));
+    return [actor("fridge", bubble(moo), load)];
+  },
+};
+
+/** What the wrecking ball knocks down: deleted lines, stacked like bricks, each flying its own way. */
+const BRICKS: [line: string, flyX: number, flyY: number, turn: number][] = [
+  ["- class LegacyAdapter {", 260, -220, 70],
+  ["-   // TODO: remove", 340, -140, -40],
+  ["-   if (oldFlag) {", 200, -260, 120],
+  ["-     return hack();", 300, -90, -80],
+  ["-   }", 380, -180, 30],
+  ["- }", 240, -60, -110],
+];
+
+/** In a hard hat, she watches a wrecking ball knock down a wall of deleted lines. */
+const demolition: Show = {
+  ms: 8000,
+  css: `
+.demolition { animation: demolition var(--show) both; }
+.demolition .moo { animation: demolition-moo var(--show) step-end both; }
+.demolition-hat {
+  position: absolute;
+  left: 97px;
+  top: -6px;
+  width: 34px;
+  height: 14px;
+  border-radius: 16px 16px 2px 2px;
+  /* Safety yellow in either theme, with the ridge a hard hat has down its middle. */
+  background: linear-gradient(90deg, transparent 44%, rgba(0, 0, 0, 0.18) 44% 56%, transparent 56%), #f5c518;
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.15);
+}
+.demolition-hat::after {
+  content: "";
+  position: absolute;
+  left: -5px;
+  right: -5px;
+  bottom: -2px;
+  height: 4px;
+  border-radius: 2px;
+  background: #e0b000;
+}
+.demolition-crane { top: 0; bottom: auto; left: calc(50vw + 60px); width: 0; transform-origin: 0 0; animation: demolition-swing var(--show) both; }
+.demolition-chain { height: calc(100vh - 140px); border-left: 3px dotted var(--fgColor-muted, #59636e); }
+/* Dark iron with a light rim, so it reads as a ball in either theme. */
+.demolition-ball { box-sizing: border-box; width: 64px; height: 64px; margin-left: -31px; border: 2px solid #afb8c1; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #57606a, #32383f 60%); }
+.demolition-wall { left: calc(50vw + 110px); gap: 2px; }
+.demolition-brick {
+  padding: 1px 8px;
+  border: 1px solid var(--borderColor-danger-muted, rgba(255, 129, 130, 0.4));
+  background: var(--bgColor-danger-muted, #ffebe9);
+  color: var(--fgColor-danger, #d1242f);
+  white-space: pre;
+  animation: demolition-fly var(--show) both;
+}
+.demolition-boom { left: calc(50vw + 80px); bottom: 50px; font-size: 56px; animation: demolition-boom var(--show) both; }
+.demolition-sign {
+  left: calc(50vw + 110px);
+  bottom: 150px;
+  padding: 4px 12px;
+  border: 1px solid var(--borderColor-danger-emphasis, #cf222e);
+  border-radius: 12px;
+  background: var(--bgColor-default, #ffffff);
+  color: var(--fgColor-danger, #d1242f);
+  font: 700 18px/1.4 ${SANS};
+  white-space: nowrap;
+  animation: demolition-sign var(--show) both;
+}
+@keyframes demolition {
+  0% { transform: translateX(var(--offstage-left)); animation-timing-function: ease-out; }
+  22%, 86% { transform: translateX(calc(50vw - 300px)); animation-timing-function: ease-in; }
+  100% { transform: translateX(var(--offstage-right)); }
+}
+@keyframes demolition-swing {
+  0% { rotate: 32deg; translate: 0 -100vh; animation-timing-function: ease-out; }
+  12%, 28% { rotate: 32deg; translate: 0 0; animation-timing-function: ease-in; }
+  44% { rotate: -6deg; translate: 0 0; animation-timing-function: ease-out; }
+  56% { rotate: 14deg; animation-timing-function: ease-in-out; }
+  66% { rotate: -3deg; }
+  74% { rotate: 4deg; translate: 0 0; animation-timing-function: ease-in; }
+  86%, 100% { rotate: 0deg; translate: 0 -100vh; }
+}
+@keyframes demolition-fly {
+  0%, 43% { translate: 0 0; rotate: 0deg; opacity: 1; animation-timing-function: ease-out; }
+  56% { translate: var(--fly-x) var(--fly-y); rotate: var(--turn); opacity: 1; animation-timing-function: ease-in; }
+  72%, 100% { translate: calc(var(--fly-x) * 1.5) 60vh; rotate: calc(var(--turn) * 2); opacity: 0; }
+}
+@keyframes demolition-boom { 0%, 43% { opacity: 0; scale: 0.3; } 45% { opacity: 1; scale: 1.3; } 52% { opacity: 1; scale: 1; } 58%, 100% { opacity: 0; scale: 1.4; } }
+@keyframes demolition-sign {
+  0%, 56% { opacity: 0; scale: 0.4; }
+  60% { opacity: 1; scale: 1.25; }
+  64%, 88% { opacity: 1; scale: 1; }
+  94%, 100% { opacity: 0; scale: 1; }
+}
+@keyframes demolition-moo { 0% { opacity: 0; } 62% { opacity: 1; } 88% { opacity: 0; } }
+`,
+  build: (moo) => {
+    const crane = actor("demolition-crane", el("div", { class: "demolition-chain" }), el("div", { class: "demolition-ball" }));
+    const wall = actor(
+      "demolition-wall",
+      ...BRICKS.map(([line, flyX, flyY, turn]) =>
+        el("pre", { class: "demolition-brick", style: `--fly-x: ${flyX}px; --fly-y: ${flyY}px; --turn: ${turn}deg` }, line),
+      ),
+    );
+    return [
+      wall,
+      actor("demolition-boom", el("span", {}, "💥")),
+      crane,
+      actor("demolition-sign", el("span", {}, "−4,000 lines")),
+      actor("demolition", bubble(moo), cowWith(prop("demolition-hat"))),
+    ];
+  },
+};
+
+/**
+ * In a black turtleneck, a single blade of grass in her mouth, she glides to the middle and stands perfectly still
+ * beside a gallery label. Then she is simply gone.
+ */
+const minimalist: Show = {
+  ms: 7000,
+  css: `
+.minimalist { animation: minimalist var(--show) both; }
+.minimalist .moo { animation: minimalist-moo var(--show) step-end both; }
+.minimalist .cow {
+  animation: none;
+  /* A black turtleneck is black in either theme. */
+  border-color: rgba(255, 255, 255, 0.25);
+  background: #000000;
+  color: #f0f0f0;
+}
+.minimalist-grass {
+  position: absolute;
+  left: 138px;
+  top: 22px;
+  width: 2px;
+  height: 26px;
+  border-radius: 1px;
+  background: var(--fgColor-success, #1a7f37);
+  transform-origin: 50% 100%;
+  rotate: 35deg;
+}
+.minimalist-label {
+  left: calc(50vw + 30px);
+  bottom: 40px;
+  padding: 2px 0 2px 10px;
+  border-left: 2px solid var(--fgColor-default, #1f2328);
+  color: var(--fgColor-muted, #59636e);
+  font: italic 12px/1.5 Georgia, "Times New Roman", serif;
+  animation: minimalist-label var(--show) both;
+}
+.minimalist-label strong { color: var(--fgColor-default, #1f2328); font-style: normal; }
+@keyframes minimalist {
+  0% { transform: translateX(var(--offstage-left)); opacity: 1; animation-timing-function: ease-out; }
+  28%, 86% { transform: translateX(calc(50vw - 160px)); opacity: 1; }
+  92%, 100% { transform: translateX(calc(50vw - 160px)); opacity: 0; }
+}
+@keyframes minimalist-label { 0%, 34% { opacity: 0; } 40%, 86% { opacity: 1; } 92%, 100% { opacity: 0; } }
+@keyframes minimalist-moo { 0% { opacity: 0; } 44% { opacity: 1; } 84% { opacity: 0; } }
+`,
+  build: (moo) => {
+    const label = el("div", {});
+    label.append(el("strong", {}, "Untitled (+1 −1)"), el("br"), "Cow, turtleneck, a single blade of grass.", el("br"), "On loan from main.");
+    return [actor("minimalist-label", label), actor("minimalist", bubble(moo), cowWith(prop("minimalist-grass")))];
+  },
+};
+
+/** The time machine: a boxy car with her at the wheel, facing right. */
+const TIME_CAR = String.raw`         _____________________
+    ____/ [##] |  ^__^   |    \_____
+   |=====      |  (oo)   |   ==     |>
+   '----(@@)---+---------+----(@@)--'`;
+
+/** A row of flames as long as any window is wide, which the tracks clip to where the time machine has been. */
+const FLAMES = "🔥".repeat(120);
+
+/**
+ * She drives a time machine in backwards, leaving burning tracks, revs until sparks fly, and vanishes in a flash, back
+ * to before the commit. The tracks keep burning a while.
+ */
+const timeMachine: Show = {
+  ms: 8000,
+  css: `
+.timeMachine { animation: timeMachine var(--show) both; }
+.timeMachine .moo { animation: timeMachine-moo var(--show) step-end both; }
+.timeMachine-car {
+  padding: 4px 8px;
+  border: 1px solid var(--borderColor-default, #d1d9e0);
+  border-radius: 12px;
+  background: var(--bgColor-default, #ffffff);
+  box-shadow: var(--shadow-floating-small, 0 1px 3px rgba(31, 35, 40, 0.12));
+  animation: timeMachine-shake 90ms linear infinite alternate, timeMachine-vanish var(--show) both;
+}
+.timeMachine-tracks { bottom: 8px; width: 100vw; animation: timeMachine-tracks var(--show) both; }
+.timeMachine-flames { font-size: 14px; letter-spacing: 6px; white-space: nowrap; overflow: hidden; width: 100vw; animation: timeMachine-flicker 400ms ease-in-out infinite alternate; }
+.timeMachine-flames + .timeMachine-flames { margin-top: -8px; margin-left: 10px; animation-delay: 200ms; }
+.timeMachine-sparks { left: calc(50vw - 230px); bottom: 40px; font-size: 26px; letter-spacing: 90px; animation: timeMachine-sparks var(--show) both; }
+.timeMachine-flash { inset: 0; background: var(--bgColor-default, #ffffff); animation: timeMachine-flash var(--show) both; }
+.timeMachine-readout {
+  top: 22vh;
+  bottom: auto;
+  left: calc(50vw - 130px);
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: #1f2328;
+  color: #4ac26b;
+  font: 700 14px/1.4 var(--fontStack-monospace, ui-monospace, SFMono-Regular, Menlo, monospace);
+  white-space: nowrap;
+  animation: timeMachine-readout var(--show) both;
+}
+@keyframes timeMachine {
+  0% { transform: translateX(var(--offstage-right)); animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+  38%, 100% { transform: translateX(calc(50vw - 190px)); }
+}
+@keyframes timeMachine-tracks {
+  0% { clip-path: inset(0 0 0 100%); opacity: 1; animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+  38% { clip-path: inset(0 0 0 calc(50vw - 120px)); opacity: 1; animation-timing-function: ease-in; }
+  /* The trail burns out from its far end towards the car, and is gone soon after the car. */
+  56% { clip-path: inset(0 calc(50vw - 260px) 0 calc(50vw - 120px)); opacity: 1; }
+  66%, 100% { clip-path: inset(0 calc(50vw - 160px) 0 calc(50vw - 120px)); opacity: 0; }
+}
+@keyframes timeMachine-flicker { from { filter: brightness(0.85); } to { filter: brightness(1.2); } }
+@keyframes timeMachine-shake { from { translate: 0 0; } to { translate: 1px -1px; } }
+@keyframes timeMachine-vanish { 0%, 58% { opacity: 1; scale: 1; } 61%, 100% { opacity: 0; scale: 1.15 0.6; } }
+@keyframes timeMachine-sparks {
+  0%, 42% { opacity: 0; }
+  44%, 48%, 52%, 56% { opacity: 1; }
+  46%, 50%, 54% { opacity: 0.3; }
+  60%, 100% { opacity: 0; }
+}
+@keyframes timeMachine-flash { 0%, 58% { opacity: 0; } 60% { opacity: 0.55; } 68%, 100% { opacity: 0; } }
+@keyframes timeMachine-readout { 0%, 12% { opacity: 0; } 16%, 58% { opacity: 1; } 62%, 100% { opacity: 0; } }
+@keyframes timeMachine-moo { 0% { opacity: 0; } 30% { opacity: 1; } 59% { opacity: 0; } }
+`,
+  build: (moo) => [
+    actor("timeMachine-tracks", el("div", { class: "timeMachine-flames" }, FLAMES), el("div", { class: "timeMachine-flames" }, FLAMES)),
+    actor("timeMachine-readout", el("span", {}, "DESTINATION ▸ HEAD~1")),
+    actor("timeMachine", bubble(moo), art(TIME_CAR, "timeMachine-car")),
+    actor("timeMachine-sparks", el("span", {}, "⚡⚡⚡")),
+    actor("timeMachine-flash"),
+  ],
+};
+
+/** The milk bar the queue waits at. */
+const MILK_BAR = String.raw`.------------------.
+|  M I L K   B A R |
+|==================|
+|  [_]  [_]  [_]   |
+|__________________|`;
+
+/** How many cows ahead of her the milk bar draws at most. */
+const MAX_AHEAD = 5;
+
+/** @param slot A place in the milk bar's line, 0 at the front. @returns Where on the stage that place is, as a style. */
+function placeInLine(slot: number): string {
+  // The front of the line stands one step back from the counter, so the cow served steps up to its left edge, never
+  // over the sign.
+  return `--at: calc(50vw + 16px - ${(slot + 1) * 104}px)`;
+}
+
+/** Her ticket number when she is first in line; each cow ahead of her adds one. */
+const FIRST_TICKET = 42;
+
+/**
+ * Small cows wait in line at the milk bar, one for each pull request ahead in the merge queue. She trots in at the end
+ * with her ticket, the first cow gets served, and the line moves up one.
+ */
+const milkBar: Show<[moo: string, ahead: string]> = {
+  ms: 8000,
+  css: `
+.milkBar-cow { transform: translateX(var(--at)); animation: milkBar-step var(--show) both; }
+.milkBar-cow .cow { font-size: 8px; padding: 3px 6px; animation: none; }
+.milkBar-cow .bell, .milkBar-cow .beard { display: none !important; }
+.milkBar-served { animation: milkBar-step var(--show) both, milkBar-served var(--show) both; }
+.milkBar-me { animation: milkBar-arrive var(--show) both; }
+/* The ticket hangs on her, wherever the stage's styles place her props from. */
+.milkBar-me .cow { animation: trot 300ms ease-in-out infinite alternate; }
+.milkBar-me .moo { margin: 0 0 18px 0; animation: milkBar-moo var(--show) step-end both; }
+.milkBar-ticket {
+  position: absolute;
+  left: 58px;
+  top: -16px;
+  padding: 0 4px;
+  border: 1px dashed var(--fgColor-muted, #59636e);
+  background: var(--bgColor-attention-muted, #fff8c5);
+  color: var(--fgColor-default, #1f2328);
+  font: 700 10px/1.4 var(--fontStack-monospace, ui-monospace, SFMono-Regular, Menlo, monospace);
+  rotate: 12deg;
+}
+.milkBar-bar { left: calc(50vw + 120px); animation: milkBar-bar var(--show) both; }
+.milkBar-sign {
+  position: relative;
+  margin: 0 0 6px 18px;
+  padding: 2px 10px;
+  border: 1px solid var(--borderColor-accent-muted, rgba(84, 174, 255, 0.4));
+  border-radius: 12px;
+  background: var(--bgColor-accent-muted, #ddf4ff);
+  color: var(--fgColor-accent, #0969da);
+  font: 700 13px/1.4 ${SANS};
+  white-space: nowrap;
+}
+.milkBar-number { display: inline-grid; }
+.milkBar-number > span { grid-area: 1 / 1; }
+.milkBar-now { animation: milkBar-now var(--show) step-end both; }
+.milkBar-next { animation: milkBar-next var(--show) step-end both; }
+@keyframes milkBar-step {
+  0%, 50% { transform: translateX(var(--at)); }
+  60%, 100% { transform: translateX(calc(var(--at) + 104px)); }
+}
+@keyframes milkBar-arrive {
+  0% { transform: translateX(var(--offstage-left)); animation-timing-function: ease-out; }
+  30%, 50% { transform: translateX(var(--at)); }
+  60%, 100% { transform: translateX(calc(var(--at) + 104px)); }
+}
+@keyframes milkBar-served { 0%, 62% { opacity: 1; } 70%, 100% { opacity: 0; } }
+@keyframes milkBar-bar { 0% { opacity: 0; } 8%, 92% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes milkBar-now { 0% { opacity: 1; } 56%, 100% { opacity: 0; } }
+@keyframes milkBar-next { 0% { opacity: 0; } 56%, 100% { opacity: 1; } }
+@keyframes milkBar-moo { 0% { opacity: 0; } 32% { opacity: 1; } 92% { opacity: 0; } }
+`,
+  build: (moo, ahead) => {
+    const parsed = Math.trunc(Number(ahead));
+    const count = Number.isFinite(parsed) ? Math.min(MAX_AHEAD, Math.max(0, parsed)) : 0;
+    const waiting = Array.from({ length: count }, (_, slot) => {
+      const cow = actor(slot === 0 ? "milkBar-cow milkBar-served" : "milkBar-cow", cowBody());
+      cow.setAttribute("style", placeInLine(slot));
+      return cow;
+    });
+    const me = actor("milkBar-cow milkBar-me", bubble(moo), cowWith(prop("milkBar-ticket", `#${FIRST_TICKET + count}`)));
+    me.setAttribute("style", placeInLine(count));
+    const number = el("span", { class: "milkBar-number" });
+    number.append(el("span", { class: "milkBar-now" }, `#${FIRST_TICKET}`), el("span", { class: "milkBar-next" }, `#${FIRST_TICKET + 1}`));
+    const sign = el("div", { class: "milkBar-sign" });
+    sign.append("Now serving ", number);
+    return [actor("milkBar-bar", sign, art(MILK_BAR)), ...waiting, me];
+  },
+};
+
+/**
+ * She has stood here so long she is grey with dust and hung with cobwebs, and a spider lowers itself to look. She
+ * sneezes it all off, and the dust cloud spells it out.
+ */
+const cobweb: Show = {
+  ms: 8000,
+  css: `
+.cobweb { animation: cobweb var(--show) both; }
+.cobweb .moo { animation: cobweb-moo var(--show) step-end both; }
+.cobweb .body { transform-origin: 50% 100%; animation: cobweb-sneeze var(--show) both; }
+.cobweb .cow { animation: cobweb-dust var(--show) both; }
+.cobweb .open { animation: cobweb-open var(--show) step-end both; }
+.cobweb .shut { animation: cobweb-shut var(--show) step-end both; }
+.cobweb-web { position: absolute; font-size: 22px; animation: cobweb-web var(--show) both; }
+.cobweb-web-a { left: -10px; top: -12px; --off: -70px; }
+.cobweb-web-b { left: 46px; top: -14px; --off: -20px; }
+.cobweb-web-c { left: -12px; top: 52px; --off: -90px; }
+.cobweb-puff { position: absolute; left: 140px; top: 18px; font-size: 22px; animation: cobweb-puff var(--show) both; }
+.cobweb-spider { top: 0; bottom: auto; left: calc(50vw + 10px); align-items: center; animation: cobweb-spider var(--show) both; }
+/* A light halo keeps the spider in sight on a dark page. */
+.cobweb-bug { filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.9)) drop-shadow(0 0 1px rgba(255, 255, 255, 0.9)); }
+.cobweb-thread { width: 0; height: calc(100vh - 160px); border-left: 1px solid var(--fgColor-muted, #59636e); }
+.cobweb-cloud {
+  left: calc(50vw + 70px);
+  bottom: 90px;
+  color: var(--fgColor-muted, #59636e);
+  font: 700 34px/1 var(--fontStack-monospace, ui-monospace, SFMono-Regular, Menlo, monospace);
+  letter-spacing: 6px;
+  text-shadow: 0 0 2px rgba(110, 118, 129, 0.3);
+  transform-origin: 0 50%;
+  animation: cobweb-cloud var(--show) both;
+}
+@keyframes cobweb {
+  0% { transform: translateX(calc(50vw - 90px)); opacity: 0; }
+  6%, 84% { transform: translateX(calc(50vw - 90px)); opacity: 1; animation-timing-function: ease-in; }
+  100% { transform: translateX(var(--offstage-right)); opacity: 1; }
+}
+@keyframes cobweb-dust {
+  0%, 50% { color: var(--fgColor-muted, #59636e); background: var(--bgColor-muted, #f6f8fa); border-style: dashed; translate: 0 0; }
+  53%, 84% { color: var(--fgColor-default, #1f2328); background: var(--bgColor-default, #ffffff); border-style: solid; translate: 0 0; }
+  86% { translate: 0 -3px; }
+  88% { translate: 0 0; }
+  90% { translate: 0 -3px; }
+  92% { translate: 0 0; }
+  94% { translate: 0 -3px; }
+  96%, 100% { translate: 0 0; color: var(--fgColor-default, #1f2328); background: var(--bgColor-default, #ffffff); border-style: solid; }
+}
+@keyframes cobweb-sneeze {
+  0%, 38% { rotate: 0deg; scale: 1; translate: 0 0; }
+  44%, 49% { rotate: -7deg; scale: 1.06; translate: -6px 0; animation-timing-function: cubic-bezier(0.6, 0, 1, 1); }
+  52% { rotate: 9deg; scale: 0.95; translate: 12px 0; }
+  58%, 100% { rotate: 0deg; scale: 1; translate: 0 0; }
+}
+@keyframes cobweb-open { 0% { opacity: 1; } 14% { opacity: 0; } 16% { opacity: 1; } 30% { opacity: 0; } 32% { opacity: 1; } 44% { opacity: 0; } 54% { opacity: 1; } }
+@keyframes cobweb-shut { 0% { opacity: 0; } 14% { opacity: 1; } 16% { opacity: 0; } 30% { opacity: 1; } 32% { opacity: 0; } 44% { opacity: 1; } 54% { opacity: 0; } }
+@keyframes cobweb-web {
+  0%, 51% { opacity: 1; translate: 0 0; rotate: 0deg; }
+  60%, 100% { opacity: 0; translate: var(--off) -50px; rotate: -60deg; }
+}
+@keyframes cobweb-puff { 0%, 51% { opacity: 0; scale: 0.4; } 53% { opacity: 1; scale: 1.2; } 62%, 100% { opacity: 0; scale: 1.8; translate: 30px -10px; } }
+@keyframes cobweb-spider {
+  0%, 10% { translate: 0 calc(-100vh + 200px); animation-timing-function: ease-out; }
+  40%, 51% { translate: 0 0; animation-timing-function: ease-in; }
+  58%, 100% { translate: 0 calc(-100vh + 200px); }
+}
+@keyframes cobweb-cloud {
+  0%, 51% { opacity: 0; scale: 0.2; translate: -30px 20px; filter: blur(0); }
+  57% { opacity: 0.95; scale: 1; translate: 0 0; filter: blur(0); }
+  86% { opacity: 0.85; scale: 1.05; translate: 40px -30px; filter: blur(0); }
+  96%, 100% { opacity: 0; scale: 1.1; translate: 60px -50px; filter: blur(4px); }
+}
+@keyframes cobweb-moo { 0% { opacity: 0; } 52% { opacity: 1; } 82% { opacity: 0; } }
+`,
+  build: (moo) => [
+    actor("cobweb-spider", el("div", { class: "cobweb-thread" }), el("span", { class: "cobweb-bug" }, "🕷️")),
+    actor("cobweb-cloud", el("span", {}, "rebase?")),
+    actor("cobweb", bubble(moo), cowWith(prop("cobweb-web cobweb-web-a", "🕸️"), prop("cobweb-web cobweb-web-b", "🕸️"), prop("cobweb-web cobweb-web-c", "🕸️"), prop("cobweb-puff", "💨"))),
+  ],
+};
+
+/**
+ * Past bedtime the stage dims. She shuffles in in a nightcap with a candle, stops for an enormous yawn, nods off for a
+ * moment, and shuffles on.
+ */
+const nightShift: Show = {
+  ms: 8500,
+  css: `
+.nightShift-dark { inset: 0; background: radial-gradient(ellipse at center, transparent 35%, #0d1330 100%); animation: nightShift-dark var(--show) both; }
+.nightShift-sky { top: 28px; bottom: auto; left: auto; right: 56px; color: var(--fgColor-attention, #9a6700); font-size: 28px; letter-spacing: 10px; animation: nightShift-sky var(--show) both; }
+.nightShift { animation: nightShift var(--show) both; }
+.nightShift .moo { margin-bottom: 48px; animation: nightShift-moo var(--show) step-end both; }
+.nightShift .cow { animation-duration: 700ms; }
+.nightShift .body { transform-origin: 50% 100%; animation: nightShift-yawn var(--show) both; }
+.nightShift .open { animation: nightShift-open var(--show) step-end both; }
+.nightShift .shut { animation: nightShift-shut var(--show) step-end both; }
+.nightShift-cap { position: absolute; left: 100px; top: -24px; width: 30px; height: 28px; rotate: -14deg; }
+.nightShift-hat { position: absolute; inset: 0; background: var(--fgColor-accent, #0969da); clip-path: polygon(0 100%, 100% 100%, 12% 0); }
+.nightShift-pom {
+  position: absolute;
+  left: -2px;
+  top: -6px;
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--borderColor-default, #d1d9e0);
+  border-radius: 50%;
+  background: var(--bgColor-default, #ffffff);
+}
+.nightShift-candle { position: absolute; left: 148px; top: 20px; display: flex; flex-direction: column; align-items: center; }
+.nightShift-glow {
+  position: absolute;
+  left: -26px;
+  top: -30px;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--bgColor-attention-muted, #fff8c5), transparent 70%);
+  animation: nightShift-flicker 420ms ease-in-out infinite alternate;
+}
+.nightShift-flame { position: relative; width: 8px; height: 13px; border-radius: 50% 50% 50% 50% / 70% 70% 30% 30%; background: var(--fgColor-attention, #9a6700); animation: nightShift-flicker 300ms ease-in-out infinite alternate; }
+.nightShift-wax { position: relative; width: 8px; height: 24px; border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: 2px; background: var(--bgColor-default, #ffffff); }
+.nightShift-z { position: absolute; left: 150px; top: -14px; color: var(--fgColor-muted, #59636e); font: 700 16px/1 ${SANS}; white-space: nowrap; animation: nightShift-z var(--show) both; }
+@keyframes nightShift-dark { 0% { opacity: 0; } 12%, 88% { opacity: 0.18; } 100% { opacity: 0; } }
+@keyframes nightShift-sky { 0% { opacity: 0; } 14%, 86% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes nightShift {
+  0% { transform: translateX(var(--offstage-left)); animation-timing-function: ease-out; }
+  36%, 74% { transform: translateX(calc(50vw - 110px)); animation-timing-function: ease-in; }
+  100% { transform: translateX(var(--offstage-right)); }
+}
+@keyframes nightShift-yawn {
+  0%, 38% { scale: 1; rotate: 0deg; }
+  44%, 50% { scale: 1.05 1.12; rotate: -5deg; }
+  54% { scale: 1; rotate: 0deg; }
+  58%, 66% { rotate: 6deg; }
+  70%, 100% { scale: 1; rotate: 0deg; }
+}
+@keyframes nightShift-open { 0% { opacity: 1; } 42% { opacity: 0; } 70% { opacity: 1; } }
+@keyframes nightShift-shut { 0% { opacity: 0; } 42% { opacity: 1; } 70% { opacity: 0; } }
+@keyframes nightShift-flicker { from { opacity: 0.7; scale: 0.92 1; } to { opacity: 1; scale: 1.05 1.08; } }
+@keyframes nightShift-z { 0%, 54% { opacity: 0; translate: 0 0; } 58% { opacity: 1; } 68% { opacity: 1; translate: 16px -24px; } 72%, 100% { opacity: 0; translate: 20px -30px; } }
+@keyframes nightShift-moo { 0% { opacity: 0; } 40% { opacity: 1; } 74% { opacity: 0; } }
+`,
+  build: (moo) => {
+    const cap = prop("nightShift-cap");
+    cap.append(prop("nightShift-hat"), prop("nightShift-pom"));
+    const candle = prop("nightShift-candle");
+    candle.append(prop("nightShift-glow"), prop("nightShift-flame"), prop("nightShift-wax"));
+    return [
+      actor("nightShift-dark"),
+      actor("nightShift-sky", el("span", {}, "☾ ✦ ˚ ✧")),
+      actor("nightShift", bubble(moo), cowWith(cap, candle, prop("nightShift-z", "z Z z"))),
+    ];
+  },
+};
+
+/**
+ * It's a merge on a Friday afternoon. Red and blue lights wash over the stage, a siren sign pulses, and she runs in
+ * circles with her back on fire before fleeing for the weekend.
+ */
+const panic: Show = {
+  ms: 7500,
+  css: `
+.panic-red, .panic-blue { inset: 0; animation-duration: 1400ms; animation-timing-function: ease-in-out; animation-iteration-count: infinite; }
+.panic-red { background: radial-gradient(circle at 0 0, var(--fgColor-danger, #d1242f), transparent 45%); animation-name: panic-red; }
+.panic-blue { background: radial-gradient(circle at 100% 0, var(--fgColor-accent, #0969da), transparent 45%); animation-name: panic-blue; }
+.panic-sign {
+  top: 18vh;
+  bottom: auto;
+  left: calc(50vw - 120px);
+  padding: 6px 16px;
+  border: 2px solid var(--borderColor-danger-emphasis, #cf222e);
+  border-radius: 12px;
+  background: var(--bgColor-danger-muted, #ffebe9);
+  color: var(--fgColor-danger, #d1242f);
+  font: 800 20px/1.4 ${SANS};
+  white-space: nowrap;
+  animation: panic-sign 700ms ease-in-out infinite alternate;
+}
+.panic { transform: translateX(calc(50vw - 90px)); animation: panic var(--show) both, panic-run 1400ms ease-in-out infinite alternate; }
+.panic .moo { margin-bottom: 22px; animation: panic-moo var(--show) step-end both; }
+.panic .body { animation: panic-face 2800ms step-end infinite; }
+.panic .cow { animation: trot 120ms ease-in-out infinite alternate, panic-depth 2800ms ease-in-out infinite; }
+.panic-fire { position: absolute; font-size: 22px; animation: panic-fire 260ms ease-in-out infinite alternate; }
+.panic-fire-a { left: 26px; top: -20px; }
+.panic-fire-b { left: 52px; top: -26px; animation-delay: 130ms; }
+.panic-fire-c { left: 78px; top: -18px; animation-delay: 60ms; }
+.panic-sweat { position: absolute; left: 136px; top: -6px; font-size: 16px; }
+@keyframes panic-red { 0%, 100% { opacity: 0.15; } 50% { opacity: 0; } }
+@keyframes panic-blue { 0%, 100% { opacity: 0; } 50% { opacity: 0.15; } }
+@keyframes panic-sign { from { scale: 1; } to { scale: 1.08; } }
+@keyframes panic {
+  0% { transform: translateX(calc(50vw - 90px)); opacity: 0; }
+  5%, 84% { transform: translateX(calc(50vw - 90px)); opacity: 1; animation-timing-function: ease-in; }
+  100% { transform: translateX(var(--offstage-right)); opacity: 1; }
+}
+@keyframes panic-run { from { translate: -200px 0; } to { translate: 200px 0; } }
+@keyframes panic-face { 0% { scale: 1 1; } 50% { scale: -1 1; } }
+@keyframes panic-depth { 0%, 50%, 100% { scale: 1; } 25% { scale: 1.12; } 75% { scale: 0.82; } }
+@keyframes panic-fire { from { scale: 0.9; rotate: -8deg; } to { scale: 1.15; rotate: 8deg; } }
+@keyframes panic-moo { 0% { opacity: 0; } 8% { opacity: 1; } 92% { opacity: 0; } }
+`,
+  build: (moo) => [
+    actor("panic-red"),
+    actor("panic-blue"),
+    actor("panic-sign", el("span", {}, "🚨 FRIDAY MERGE 🚨")),
+    actor("panic", bubble(moo), cowWith(prop("panic-fire panic-fire-a", "🔥"), prop("panic-fire panic-fire-b", "🔥"), prop("panic-fire panic-fire-c", "🔥"), prop("panic-sweat", "💦"))),
+  ],
+};
+
+/** The fence she crows from. */
+const FENCE = "|=|=|=|=|\n| | | | |\n| | | | |";
+
+/**
+ * The sun comes up. She hops onto a fence, puffs out her chest under a rooster's comb and crows the first merge of the
+ * morning, quite sure she is a rooster. Then she hops down and gets on with her day.
+ */
+const rooster: Show = {
+  ms: 8000,
+  css: `
+.rooster-sky { inset: 0; background: linear-gradient(to top, var(--bgColor-attention-muted, #fff8c5), transparent 65%); animation: rooster-sky var(--show) both; }
+.rooster-sun {
+  left: 72vw;
+  bottom: 0;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  /* The sun is the sun in either theme. */
+  background: radial-gradient(circle, #ffd33d, #f0883e);
+  box-shadow: 0 0 40px 12px rgba(255, 211, 61, 0.45);
+  animation: rooster-sun var(--show) both;
+}
+.rooster-fence { left: calc(50vw - 30px); }
+.rooster { animation: rooster var(--show) both; }
+.rooster .moo { margin-bottom: 34px; animation: rooster-moo var(--show) step-end both; }
+.rooster .body { transform-origin: 50% 100%; animation: rooster-puff var(--show) both; }
+.rooster-comb {
+  position: absolute;
+  left: 104px;
+  top: -12px;
+  width: 8px;
+  height: 9px;
+  border-radius: 50% 50% 20% 20%;
+  background: var(--fgColor-danger, #d1242f);
+  box-shadow: 7px -3px 0 var(--fgColor-danger, #d1242f), 14px 0 0 var(--fgColor-danger, #d1242f);
+}
+.rooster-notes { position: absolute; left: 230px; top: -50px; color: var(--fgColor-accent, #0969da); font: 700 18px/1 ${SANS}; white-space: nowrap; animation: rooster-notes var(--show) both; }
+@keyframes rooster-sky { 0% { opacity: 0; } 40%, 85% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes rooster-sun { 0% { translate: 0 110px; opacity: 1; animation-timing-function: ease-out; } 45%, 88% { translate: 0 -150px; opacity: 1; } 100% { translate: 0 -150px; opacity: 0; } }
+@keyframes rooster {
+  0% { transform: translate(var(--offstage-left), 0); animation-timing-function: ease-out; }
+  24% { transform: translate(calc(50vw - 210px), 0); animation-timing-function: ease-out; }
+  29% { transform: translate(calc(50vw - 130px), -84px); animation-timing-function: ease-in; }
+  33%, 76% { transform: translate(calc(50vw - 66px), -42px); animation-timing-function: ease-out; }
+  80% { transform: translate(calc(50vw + 10px), -84px); animation-timing-function: ease-in; }
+  84% { transform: translate(calc(50vw + 80px), 0); }
+  100% { transform: translate(var(--offstage-right), 0); }
+}
+@keyframes rooster-puff {
+  0%, 35% { scale: 1; rotate: 0deg; }
+  39%, 70% { scale: 1.12; rotate: -7deg; }
+  74%, 100% { scale: 1; rotate: 0deg; }
+}
+@keyframes rooster-notes {
+  0%, 39% { opacity: 0; translate: 0 0; }
+  42% { opacity: 1; }
+  70% { opacity: 1; translate: 30px -40px; }
+  74%, 100% { opacity: 0; translate: 36px -48px; }
+}
+@keyframes rooster-moo { 0% { opacity: 0; } 38% { opacity: 1; } 76% { opacity: 0; } }
+`,
+  build: (moo) => [
+    actor("rooster-sky"),
+    actor("rooster-sun"),
+    actor("rooster-fence", art(FENCE)),
+    actor("rooster", bubble(moo), cowWith(prop("rooster-comb"), prop("rooster-notes", "♪ ♫ ♪"))),
+  ],
+};
+
+/** The shows that greet a pull request on arrival, or celebrate a merge in place of a trick, by the moment's name. */
+export const PULL_SHOWS = {
+  conflict,
+  fridge,
+  demolition,
+  minimalist,
+  timeMachine,
+  /** Her line, then how many cows wait in line ahead of her, as the merge queue counts them. */
+  milkBar,
+  cobweb,
+  nightShift,
+  panic,
+  rooster,
+};

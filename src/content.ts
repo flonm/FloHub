@@ -25,9 +25,11 @@ import { nameList, pokeMessage, rangeFileStats, type StandingVerdict, staleRevie
 import { interdiff } from "./core/interdiff";
 import { deriveStack } from "./core/stack";
 import { Toast } from "./ui/toast";
-import { conflictDue, COW_TRICK_KEY, type CowSetting, cowCue, type CowWatch, readTrickSetting, trickSettingFrom } from "./core/cow";
+import { conflictLinesFor, type CowMoment, type CowShow, KONAMI, konamiStep, lineFor } from "./core/cow";
+import { aheadInQueue, arrivalMoment, carryFacts, conflictDue, type CowFacts, cowFactsOf, cowNews, countNits, dayOf, greetingFor, mergeMoment, NEWS_MOMENTS } from "./core/cow-cues";
+import { DEX_KEY, dexFrom, rankOf, readDex, recordShow } from "./core/cow-dex";
 import { FUN_KEY, funFrom, readFun } from "./core/fun";
-import { MergeCow } from "./ui/merge-cow";
+import { MergeCow, type ShowLines, type ShowName } from "./ui/merge-cow";
 import { ChordHint } from "./ui/chord-hint";
 import { type Landed, nextStop, READING_LINE, type Stop, stopToast } from "./core/steps";
 import type { ReviewThread } from "./core/threads";
@@ -113,12 +115,19 @@ const toast = new Toast();
 const cow = new MergeCow();
 /** Whether fun mode is on, kept in sync storage. */
 let fun = true;
-/** Where the pull request the bar last drew stood, for the merge cow's cue. */
-let lastPull: { key: string; watch: CowWatch } | null = null;
+/** Where the pull request the bar last drew stood, for the cows' news. */
+let lastPull: { key: string; facts: CowFacts } | null = null;
+/** Whether a cow greeted the pull request on screen since the viewer opened it. */
+let cowGreeted = false;
 /** Whether two cows locked horns over the merge conflict of the pull request on screen since the viewer opened it. */
-let conflictCowsShown = false;
-/** Which trick the merge cow performs, kept in sync storage. */
-let trickSetting: CowSetting = "random";
+let conflictShown = false;
+/** The pull request as GitHub last said, fresh, never from the cache: the cows only come for what GitHub just said. */
+let freshPull: { key: string; overview: Overview } | null = null;
+/** The night the night-shift cow last came, and the day the viewer last watched a merge, kept in local storage. */
+let cowDays: { night: string | null; merge: string | null } = { night: null, merge: null };
+const COW_DAYS_KEY = "cowDays";
+/** How many keys of the Konami code the viewer typed in a row. */
+let konami = 0;
 const favicon = new Favicon();
 const MAC = isMac(navigator.platform);
 const matchShortcut = createShortcutMatcher(MAC);
@@ -211,7 +220,9 @@ const repoViews = new RepoPullsViews(repoActions);
 
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "sync" && Object.hasOwn(changes, FUN_KEY)) setFun(funFrom(changes[FUN_KEY]?.newValue));
-  if (area === "sync" && Object.hasOwn(changes, COW_TRICK_KEY)) trickSetting = trickSettingFrom(changes[COW_TRICK_KEY]?.newValue);
+  if (area === "sync" && Object.hasOwn(changes, DEX_KEY)) cow.setRank(rankOf(dexFrom(changes[DEX_KEY]?.newValue).merges));
+  // Another tab's night-shift cow or merge counts here too: she comes once a night, the rooster once a morning.
+  if (area === "local" && Object.hasOwn(changes, COW_DAYS_KEY)) cowDays = cowDaysFrom(changes[COW_DAYS_KEY]?.newValue);
   if (area !== "local" || !repoPulls) return;
   if (Object.hasOwn(changes, MARKS_KEY)) repoPulls.marks = readMarks(changes[MARKS_KEY]?.newValue);
   if (Object.hasOwn(changes, "inbox")) {
@@ -244,6 +255,7 @@ document.addEventListener("visibilitychange", () => {
 });
 addEventListener("focus", () => void load(false));
 addEventListener("keydown", onKeydown, true);
+addEventListener("keydown", onKonami, true);
 addEventListener("pointerdown", dropChordHint, true);
 addEventListener("blur", dropChordHint);
 document.addEventListener("click", onCommentLink, { capture: true });
@@ -263,12 +275,13 @@ function schedule(): void {
 }
 
 async function restoreSettings(): Promise<void> {
-  const [stored, funny, trick] = await Promise.all([
-    chrome.storage.local.get(["stackCollapsed", "floatingMinimized", "pokes"]),
+  const [stored, funny, dex] = await Promise.all([
+    chrome.storage.local.get(["stackCollapsed", "floatingMinimized", "pokes", COW_DAYS_KEY]),
     readFun(),
-    readTrickSetting(),
+    readDex(),
   ]);
-  trickSetting = trick;
+  cow.setRank(rankOf(dex.merges));
+  cowDays = cowDaysFrom(stored[COW_DAYS_KEY]);
   setFun(funny);
   stackCollapsed = stored.stackCollapsed === true;
   floatingMinimized = stored.floatingMinimized === true;
@@ -300,7 +313,8 @@ function sync(): void {
     state = { kind: "loading" };
     busy.clear();
     showMerged = false;
-    conflictCowsShown = false;
+    cowGreeted = false;
+    conflictShown = false;
     pendingNotice = null;
     loadedFresh = false;
     viewedTree.sync(null);
@@ -398,6 +412,7 @@ function isInlineInView(): boolean {
 
 function setFun(on: boolean): void {
   fun = on;
+  if (!on) cow.stop();
   toast.fun = on;
   render();
 }
@@ -412,26 +427,159 @@ function render(): void {
 }
 
 /**
- * Sends the merge cow across the page, in fun mode, when the viewer watched the pull request on screen join the merge
- * queue or get merged, and two cows to lock horns when they open one with a merge conflict. Only what GitHub just said
- * counts: a cached overview from an earlier visit would make old news look new. It keeps track while fun mode is off,
- * so turning it on brings no cows for news it missed.
+ * Brings the cows, in fun mode. One greets a pull request the viewer opens, for what it is: a merge conflict, a revert,
+ * a huge diff and so on, or the night-shift cow past bedtime. Then they come for news the viewer watches happen: the
+ * merge cow performs a trick when it joins the merge queue or gets merged, and other cows come when its checks fail
+ * or recover, a reviewer approves or requests changes, its threads are all resolved, it leaves draft or gets closed.
+ * While its checks run, a cow jogs on a treadmill in the corner. Only what GitHub just said counts: a cached overview
+ * from an earlier visit would make old news look new. It keeps track while fun mode is off, so turning it on brings no
+ * cows for news it missed.
  */
 function moo(): void {
   const ready = state.kind === "ready" ? state : null;
   const pull = ready?.pull;
   if (!current || !pull || ready.refreshing) return;
-  if (conflictDue(pull, conflictCowsShown)) {
-    conflictCowsShown = true;
-    if (fun) cow.conflict();
-  }
   const key = pullKey(current);
-  const previous = lastPull?.key === key ? lastPull.watch : undefined;
-  lastPull = { key, watch: pull };
-  const cue = cowCue(previous, pull);
-  if (!cue || !fun) return;
-  cow.perform(trickSetting);
-  toast.show(cue === "merged" ? `#${current.number} is merged.` : `#${current.number} joined the merge queue.`, "success");
+  const raw = freshPull?.key === key ? freshPull.overview.repository?.pullRequest : null;
+  if (!freshPull || !raw) return;
+  const previous = lastPull?.key === key ? lastPull.facts : undefined;
+  const facts = carryFacts(previous, cowFactsOf(raw, pull.state));
+  lastPull = { key, facts };
+  const greet = !cowGreeted;
+  cowGreeted = true;
+  // GitHub may work a conflict out only after the viewer opened the pull request, or it may appear while they watch.
+  const conflict = conflictDue(facts, conflictShown);
+  if (conflict) conflictShown = true;
+  if (!fun) {
+    cow.stop();
+    return;
+  }
+  const open = facts.state === "open" || facts.state === "draft";
+  const running = open && facts.checks === "running";
+  const corner = cow.treadmill(running, lineFor(running ? "treadmill" : "treadmillDone", Math.random()));
+  if (corner) witness(corner);
+  if (greet) {
+    greetPull(raw, facts);
+    return;
+  }
+  if (conflict) {
+    act("conflict", conflictLinesFor(Math.random()));
+    return;
+  }
+  const news = cowNews(previous, facts);
+  switch (news) {
+    case null: {
+      break;
+    }
+    case "merged":
+    case "queued": {
+      celebrate(news, raw.author?.login ?? null, raw.mergedBy?.login ?? null, freshPull.overview.viewer.login);
+      break;
+    }
+    case "closed": {
+      act("funeral", [lineFor("funeral", Math.random()), headBranch?.key === key ? headBranch.name : `#${current.number}`]);
+      break;
+    }
+    case "moved": {
+      queueCows(facts);
+      break;
+    }
+    case "ready":
+    case "failed":
+    case "cured":
+    case "changes":
+    case "approved":
+    case "resolved": {
+      say(NEWS_MOMENTS[news]);
+    }
+  }
+}
+
+/** @param facts Where the pull request stands, in the merge queue. Sends the cows that queue at the milk bar. */
+function queueCows(facts: CowFacts): void {
+  act("milkBar", [lineFor("milkBar", Math.random()), String(aheadInQueue(facts.queuePosition))]);
+}
+
+/** @param moment A moment whose show takes one line. Plays it with a line of its own, and counts it. */
+function say(moment: OneLineShow): void {
+  act(moment, [lineFor(moment, Math.random())]);
+}
+
+/** A moment on the stage whose show takes only what its cow says. */
+type OneLineShow = Exclude<CowMoment, "conflict" | "funeral" | "milkBar" | "hammock" | "mailPile" | "treadmill" | "treadmillDone">;
+
+/** Sends the one cow that greets a pull request the viewer just opened, if it calls for one. */
+function greetPull(raw: NonNullable<NonNullable<Overview["repository"]>["pullRequest"]>, facts: CowFacts): void {
+  const now = new Date();
+  const texts = [...raw.reviews.nodes.map((review) => review.bodyText), ...(raw.comments?.nodes ?? []).map((comment) => comment.bodyText)];
+  const moment = arrivalMoment(
+    {
+      facts,
+      title: raw.title,
+      additions: raw.additions ?? null,
+      deletions: raw.deletions ?? null,
+      createdAt: raw.createdAt,
+      nits: countNits(texts.filter((text) => text !== undefined)),
+    },
+    now.getTime(),
+  );
+  const { show, night } = greetingFor(moment, now, cowDays.night);
+  if (night) saveCowDays({ ...cowDays, night });
+  if (show === "conflict") act("conflict", conflictLinesFor(Math.random()));
+  else if (show === "milkBar") queueCows(facts);
+  else if (show) say(show);
+}
+
+/**
+ * Celebrates a merge or a pull request joining the merge queue: with a trick, or for a merge, the stork, the Friday
+ * panic or the rooster when the moment calls for one; and a toast that says it in words.
+ */
+function celebrate(news: "merged" | "queued", author: string | null, mergedBy: string | null, viewer: string): void {
+  if (!current) return;
+  const merged = news === "merged";
+  const now = new Date();
+  const moment = merged ? mergeMoment({ now, viewer, author, mergedBy, lastMergeDay: cowDays.merge }) : null;
+  if (merged) saveCowDays({ ...cowDays, merge: dayOf(now) });
+  if (moment) act(moment, [lineFor(moment, Math.random())], true);
+  else witness(cow.perform(), merged);
+  toast.show(merged ? `#${current.number} is merged.` : `#${current.number} joined the merge queue.`, "success");
+}
+
+/**
+ * Plays a show on the stage and counts it in the cow collection.
+ * @param name The show.
+ * @param lines What the cows in it say.
+ * @param merge Whether it celebrates a merge, which the merge cow counts.
+ */
+function act<Name extends Exclude<ShowName, "treadmill" | "treadmillDone"> & CowShow>(name: Name, lines: ShowLines<Name>, merge = false): void {
+  cow.show(name, lines);
+  witness(name, merge);
+}
+
+/** @param name A show the viewer just witnessed, which the cow collection counts. @param merge Whether it was a merge. */
+function witness(name: CowShow, merge = false): void {
+  void recordShow(name, merge).then((dex) => cow.setRank(rankOf(dex.merges)));
+}
+
+/** @param stored What local storage holds under the cow days' key. @returns The days it names. */
+function cowDaysFrom(stored: unknown): typeof cowDays {
+  const days = (stored ?? {}) as Partial<typeof cowDays>;
+  return { night: typeof days.night === "string" ? days.night : null, merge: typeof days.merge === "string" ? days.merge : null };
+}
+
+/** @param days When the night-shift cow last came and the viewer last watched a merge, kept for the next page. */
+function saveCowDays(days: typeof cowDays): void {
+  cowDays = days;
+  void chrome.storage.local.set({ [COW_DAYS_KEY]: days });
+}
+
+/** Calls the stampede when the viewer types the Konami code on a pull request, in fun mode. */
+function onKonami(event: KeyboardEvent): void {
+  if (!event.isTrusted || !current || !fun || isTextField(event)) return;
+  konami = konamiStep(konami, event.key);
+  if (konami < KONAMI.length) return;
+  konami = 0;
+  act("stampede", [lineFor("stampede", Math.random())]);
 }
 
 /** @param message A notice to show in the bar, kept until the bar has loaded. */
@@ -608,7 +756,10 @@ async function openNudge(reviewer: Reviewer): Promise<void> {
     submit: async (text) => {
       const reply = await send({ type: "post-comment", ref, body: text });
       if (!reply.ok) return `Could not post the comment: ${reply.message}`;
-      if (!asked && reviewer.canRerequest) await send({ type: "rerequest", ref, login: reviewer.name });
+      if (!asked && reviewer.canRerequest) {
+        const asking = await send({ type: "rerequest", ref, login: reviewer.name });
+        if (asking.ok && fun) act("boomerang", [lineFor("boomerang", Math.random())]);
+      }
       toast.show(`Asked ${reviewer.name} to look again.`, "success");
       if (current && pullKey(current) === pullKey(ref)) void load(true);
       return null;
@@ -695,6 +846,7 @@ async function load(force: boolean): Promise<void> {
       highlights.update(ref, { head: pullRequest.headRefOid, base: pullRequest.baseRefOid, reviewed });
       void loadHistory(ref, pullRequest.headRefOid, pullRequest.reviews.nodes);
     }
+    freshPull = { key: pullKey(ref), overview: reply.value };
     const ready = readyState(reply.value, ref, true);
     loadedFresh = ready !== null;
     state = ready
@@ -729,6 +881,7 @@ async function rerequest(reviewer: Reviewer): Promise<void> {
   if (state.kind === "ready") {
     state = { ...state, notice: reply.ok ? null : `Could not re-request ${reviewer.name}: ${reply.message}` };
   }
+  if (reply.ok && fun) act("boomerang", [lineFor("boomerang", Math.random())]);
   render();
   await load(true);
 }
