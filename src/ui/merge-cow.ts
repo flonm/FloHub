@@ -1,5 +1,6 @@
 import { CONFLICT_LINES, type CowShow, type CowTrick, lineFor, pickTrick } from "../core/cow";
 import type { CowRank } from "../core/cow-dex";
+import { WatchTimer } from "../core/watch-timer";
 import type { Show } from "./cow-parts";
 import { PULL_SHOWS } from "./cow-pull-shows";
 import { REVIEW_SHOWS } from "./cow-review-shows";
@@ -97,21 +98,43 @@ pre {
 @keyframes blink-shut { 0% { opacity: 0; } 42% { opacity: 1; } 44% { opacity: 0; } 54% { opacity: 1; } 56% { opacity: 0; } }
 `;
 
+/** How long she runs on the treadmill, at the most, before she gives up on checks that don't finish. */
+const TREADMILL_MAX_MS = 15 * 60_000;
+
+/** @returns Whether the viewer asked for reduced motion, which keeps the corner away. */
+function reducedMotion(): boolean {
+  return matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+/** @returns Whether the viewer can see the page, rather than it waiting in a background tab or a minimised window. */
+function watching(): boolean {
+  return document.visibilityState === "visible";
+}
+
 /**
  * The cows' stage over the whole page. The merge cow performs a trick when the viewer watches a pull request join the
  * merge queue or get merged, and the cows come for other moments too. A show on the stage plays once; one in the corner,
  * like the treadmill, loops until the extension takes it away, and goes on beside a show on the stage. Every show on the
  * stage plays for everyone, reduced motion or not: they are a few seconds of decoration the viewer opted into with fun
  * mode. The corner's loop goes on for minutes, so it stays away for a viewer who asked for reduced motion.
+ *
+ * A show plays only while the viewer can see the page: one that comes while the tab is in the background waits for
+ * them, and one under way holds still while they are away and goes on once they are back. A show tells whoever started
+ * it once the viewer saw it to its end, for the cow collection to count; one cut short never does.
  */
-/** How long she runs on the treadmill, at the most, before she gives up on checks that don't finish. */
-const TREADMILL_MAX_MS = 15 * 60_000;
-
 export class MergeCow {
   private readonly host: HTMLElement;
   private readonly shadow: ShadowRoot;
-  private timer: ReturnType<typeof setTimeout> | undefined;
-  private cornerTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Runs the show on the stage to its end. */
+  private stageTimer: WatchTimer | undefined;
+  /** Runs the show in the corner: her first lap on the treadmill, or her fall off it. */
+  private cornerTimer: WatchTimer | undefined;
+  /** Ends the treadmill after a while, however long the viewer watched. */
+  private treadmillTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Ends a replay of the treadmill after two laps the viewer saw. */
+  private replayTimer: WatchTimer | undefined;
+  /** The animations {@link hold} paused while the viewer was away, which it plays on once they are back. */
+  private readonly held = new Set<Animation>();
   /** The trick she performed last, which she doesn't repeat. */
   private last: CowTrick | undefined;
   /** Whether she gave up on the treadmill for this run of checks. */
@@ -125,6 +148,17 @@ export class MergeCow {
     const style = document.createElement("style");
     style.textContent = [STAGE_STYLES, ...Object.values(SHOWS).map((show) => show.css)].join("\n");
     this.shadow.append(style);
+    document.addEventListener("visibilitychange", () => {
+      this.hold("stage", this.stageTimer);
+      this.hold("corner", this.cornerTimer);
+      if (watching()) {
+        this.replayTimer?.resume();
+        // What is still held belonged to a show that left the page while the viewer was away.
+        this.held.clear();
+      } else {
+        this.replayTimer?.pause();
+      }
+    });
   }
 
   /** @param rank How the merge cow looks after the merges she saw: with a gold bell, a beard, or neither. */
@@ -164,23 +198,31 @@ export class MergeCow {
     return show.ms;
   }
 
-  /** @returns The trick she performs, picked at random, never the one she did last time. */
-  perform(): CowTrick {
+  /**
+   * @param watched Called with the trick once the viewer saw it to its end.
+   * @returns The trick she performs, picked at random, never the one she did last time.
+   */
+  perform(watched?: (trick: CowTrick) => void): CowTrick {
     const trick = pickTrick(this.last, Math.random());
     this.last = trick;
-    this.show(trick, [lineFor(trick, Math.random())]);
+    this.show(trick, [lineFor(trick, Math.random())], () => watched?.(trick));
     return trick;
   }
 
   /**
-   * Plays a show on the stage once, in place of the one there.
+   * Plays a show on the stage once, in place of the one there, as soon as the viewer can see it.
    * @param name The show.
    * @param lines What the cows in it say.
+   * @param watched Called once the viewer saw it to its end; never if another show or leaving the page cuts it short.
    */
-  show<Name extends ShowName>(name: Name, lines: ShowLines<Name>): void {
+  show<Name extends ShowName>(name: Name, lines: ShowLines<Name>, watched?: () => void): void {
+    this.stageTimer?.cancel();
     const ms = this.render(name, lines);
-    clearTimeout(this.timer);
-    this.timer = setTimeout(() => this.clear("stage"), ms);
+    this.stageTimer = this.run("stage", ms, () => {
+      this.stageTimer = undefined;
+      this.clear("stage");
+      watched?.();
+    });
   }
 
   /**
@@ -200,8 +242,8 @@ export class MergeCow {
     if (name === "treadmill") {
       // The treadmill loops in the corner while checks run; here she runs two rounds, then falls off.
       this.treadmill(true, moo);
-      clearTimeout(this.cornerTimer);
-      this.cornerTimer = setTimeout(() => this.treadmill(false, lineFor("treadmillDone", Math.random())), 2 * SHOWS.treadmill.ms);
+      clearTimeout(this.treadmillTimer);
+      this.replayTimer = new WatchTimer(2 * SHOWS.treadmill.ms, () => this.treadmill(false, lineFor("treadmillDone", Math.random())), watching());
     } else if (name === "treadmillDone") {
       this.treadmill(true, lineFor("treadmill", Math.random()));
       this.treadmill(false, moo);
@@ -214,30 +256,36 @@ export class MergeCow {
    * Keeps her on the treadmill in the corner while the checks run, and lets her fall off once they are done.
    * @param running Whether the checks are running.
    * @param moo What she says: on the treadmill while they run, falling off once they are done.
-   * @returns The show she just started in the corner, if any, for the cow collection to count.
+   * @param watched Called with the show in the corner once the viewer saw it: a whole lap on the treadmill, or her
+   *   fall to its end. Never for a viewer who asked for reduced motion, who doesn't see the corner.
    */
-  treadmill(running: boolean, moo: string): "treadmill" | "treadmillDone" | null {
+  treadmill(running: boolean, moo: string, watched?: (show: "treadmill" | "treadmillDone") => void): void {
     const on = this.shadow.querySelector<HTMLElement>(".corner")?.dataset.show;
     if (running) {
       // A check that never reports would keep her running for good; after a while she gives up until the next run.
-      if (on === "treadmill" || this.tired) return null;
-      clearTimeout(this.cornerTimer);
+      if (on === "treadmill" || this.tired) return;
+      this.endCorner();
       this.render("treadmill", [moo]);
-      this.cornerTimer = setTimeout(() => {
+      this.cornerTimer = this.run("corner", SHOWS.treadmill.ms, () => {
+        if (!reducedMotion()) watched?.("treadmill");
+      });
+      this.treadmillTimer = setTimeout(() => {
         this.tired = true;
         this.fallOff(lineFor("treadmillDone", Math.random()));
       }, TREADMILL_MAX_MS);
-      return "treadmill";
+      return;
     }
     this.tired = false;
-    if (on !== "treadmill") return null;
-    this.fallOff(moo);
-    return "treadmillDone";
+    if (on !== "treadmill") return;
+    this.fallOff(moo, () => watched?.("treadmillDone"));
   }
 
-  /** @param moo What she says, falling off the treadmill in the corner. */
-  private fallOff(moo: string): void {
-    clearTimeout(this.cornerTimer);
+  /**
+   * @param moo What she says, falling off the treadmill in the corner.
+   * @param watched Called once the viewer saw her fall to its end.
+   */
+  private fallOff(moo: string, watched?: () => void): void {
+    this.endCorner();
     const { ms } = SHOWS.treadmillDone;
     // She falls off where she ran, in the corner, while the stage stays free for other shows.
     this.shadow.querySelector(".corner")?.remove();
@@ -247,16 +295,64 @@ export class MergeCow {
     corner.style.setProperty("--show", `${ms}ms`);
     corner.append(...SHOWS.treadmillDone.build(moo));
     this.shadow.append(corner);
-    this.cornerTimer = setTimeout(() => this.clear("corner"), ms);
+    this.cornerTimer = this.run("corner", ms, () => {
+      this.cornerTimer = undefined;
+      this.clear("corner");
+      if (!reducedMotion()) watched?.();
+    });
   }
 
   /** Ends every show, as when the viewer leaves the pull request they came for. */
   stop(): void {
-    clearTimeout(this.timer);
-    clearTimeout(this.cornerTimer);
+    this.stageTimer?.cancel();
+    this.stageTimer = undefined;
+    this.endCorner();
     this.shadow.querySelector(".stage")?.remove();
     this.shadow.querySelector(".corner")?.remove();
     this.host.remove();
+  }
+
+  /**
+   * Runs the show just put in a layer: right away if the viewer can see it, or held still until they can.
+   * @param layer Where the show is.
+   * @param ms How long it runs.
+   * @param done What follows once the viewer watched it that long.
+   * @returns The timer that runs it.
+   */
+  private run(layer: "stage" | "corner", ms: number, done: () => void): WatchTimer {
+    const timer = new WatchTimer(ms, done, watching());
+    this.hold(layer, timer);
+    return timer;
+  }
+
+  /**
+   * Holds a layer's show still while the viewer can't see the page, and plays it on once they can.
+   * @param layer The layer.
+   * @param timer What runs its show; a layer without one is a story's still picture, which stays as it is.
+   */
+  private hold(layer: "stage" | "corner", timer: WatchTimer | undefined): void {
+    if (!timer) return;
+    const visible = watching();
+    if (visible) timer.resume();
+    else timer.pause();
+    const animations = this.shadow.querySelector(`.${layer}`)?.getAnimations({ subtree: true }) ?? [];
+    for (const animation of animations) {
+      // Playing a finished animation would start it over, so only the ones held here play on.
+      if (visible && this.held.delete(animation)) animation.play();
+      else if (!visible && animation.playState === "running") {
+        animation.pause();
+        this.held.add(animation);
+      }
+    }
+  }
+
+  /** Ends the show in the corner and the treadmill's time limit, without clearing the corner. */
+  private endCorner(): void {
+    this.cornerTimer?.cancel();
+    this.cornerTimer = undefined;
+    this.replayTimer?.cancel();
+    this.replayTimer = undefined;
+    clearTimeout(this.treadmillTimer);
   }
 
   /** @param layer The layer whose show ended; the host leaves the page once both are empty. */

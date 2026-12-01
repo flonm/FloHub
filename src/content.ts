@@ -456,8 +456,7 @@ function moo(): void {
   }
   const open = facts.state === "open" || facts.state === "draft";
   const running = open && facts.checks === "running";
-  const corner = cow.treadmill(running, lineFor(running ? "treadmill" : "treadmillDone", Math.random()));
-  if (corner) witness(corner);
+  cow.treadmill(running, lineFor(running ? "treadmill" : "treadmillDone", Math.random()), (corner) => witness(corner));
   if (greet) {
     greetPull(raw, facts);
     return;
@@ -501,8 +500,8 @@ function queueCows(facts: CowFacts): void {
 }
 
 /** @param moment A moment whose show takes one line. Plays it with a line of its own, and counts it. */
-function say(moment: OneLineShow): void {
-  act(moment, [lineFor(moment, Math.random())]);
+function say(moment: OneLineShow, watched?: () => void): void {
+  act(moment, [lineFor(moment, Math.random())], false, watched);
 }
 
 /** A moment on the stage whose show takes only what its cow says. */
@@ -524,10 +523,10 @@ function greetPull(raw: NonNullable<NonNullable<Overview["repository"]>["pullReq
     now.getTime(),
   );
   const { show, night } = greetingFor(moment, now, cowDays.night);
-  if (night) saveCowDays({ ...cowDays, night });
   if (show === "conflict") act("conflict", conflictLinesFor(Math.random()));
   else if (show === "milkBar") queueCows(facts);
-  else if (show) say(show);
+  // The night shift comes once a night: a viewer who didn't see her to the end gets her again.
+  else if (show) say(show, night ? () => saveCowDays({ ...cowDays, night }) : undefined);
 }
 
 /**
@@ -539,21 +538,37 @@ function celebrate(news: "merged" | "queued", author: string | null, mergedBy: s
   const merged = news === "merged";
   const now = new Date();
   const moment = merged ? mergeMoment({ now, viewer, author, mergedBy, lastMergeDay: cowDays.merge }) : null;
-  if (merged) saveCowDays({ ...cowDays, merge: dayOf(now) });
-  if (moment) act(moment, [lineFor(moment, Math.random())], true);
-  else witness(cow.perform(), merged);
+  // The day's first merge the viewer sees to the end is the one the rooster crows for, so the day counts only then.
+  const saw = (): void => {
+    if (merged) saveCowDays({ ...cowDays, merge: dayOf(now) });
+  };
+  if (moment) act(moment, [lineFor(moment, Math.random())], true, saw);
+  else {
+    cow.perform((trick) => {
+      witness(trick, merged);
+      saw();
+    });
+  }
   toast.show(merged ? `#${current.number} is merged.` : `#${current.number} joined the merge queue.`, "success");
 }
 
 /**
- * Plays a show on the stage and counts it in the cow collection.
+ * Plays a show on the stage, and counts it in the cow collection once the viewer saw it to its end.
  * @param name The show.
  * @param lines What the cows in it say.
  * @param merge Whether it celebrates a merge, which the merge cow counts.
+ * @param watched What else follows once the viewer saw it to its end.
  */
-function act<Name extends Exclude<ShowName, "treadmill" | "treadmillDone"> & CowShow>(name: Name, lines: ShowLines<Name>, merge = false): void {
-  cow.show(name, lines);
-  witness(name, merge);
+function act<Name extends Exclude<ShowName, "treadmill" | "treadmillDone"> & CowShow>(
+  name: Name,
+  lines: ShowLines<Name>,
+  merge = false,
+  watched?: () => void,
+): void {
+  cow.show(name, lines, () => {
+    witness(name, merge);
+    watched?.();
+  });
 }
 
 /** @param name A show the viewer just witnessed, which the cow collection counts. @param merge Whether it was a merge. */
