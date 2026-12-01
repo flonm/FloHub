@@ -31,6 +31,8 @@ import {
 import { EVERYTHING_KEY, type Everything } from "./api/inbox-sync";
 import { renderProfileSwitch } from "./ui/profile-view";
 import { FUN_KEY, funFrom, readFun } from "./core/fun";
+import { recordShow } from "./core/cow-dex";
+import { inboxCowsIn } from "./ui/inbox-cows";
 
 const TICK_MS = 15_000;
 /** How old the stored inbox may be for opening the popup to skip asking GitHub; the alarm refreshes it every few minutes. */
@@ -61,6 +63,8 @@ let marks: InboxMarks = NO_MARKS;
 let profiles: Profiles = DEFAULT_PROFILES;
 /** Whether fun mode is on, kept in sync storage. */
 let fun = true;
+/** The inbox cows the cow collection counted since the popup opened, once each. */
+const cowsCounted = new Set<string>();
 /** The sections whose snoozed pull requests are shown, for this popup only. */
 const showSnoozed = new Set<SectionKind>();
 
@@ -214,6 +218,11 @@ function render(): void {
     ...renderInbox({ inbox: shown, problem, collapsed: folded, marks, showSnoozed, now: Date.now(), scope, everything: more, fun }, actions),
   );
   main.setAttribute("aria-busy", String(refreshing && !inbox));
+  for (const name of inboxCowsIn(main)) {
+    if (cowsCounted.has(name)) continue;
+    cowsCounted.add(name);
+    void recordShow(name, false);
+  }
   updateTabStop();
   document.documentElement.style.scrollPaddingTop = `${top.offsetHeight}px`;
 

@@ -1,0 +1,279 @@
+import type { CowMoment } from "./cow";
+import type { PullState } from "./pull-state";
+
+/** Where a pull request stands, as far as the cows care: what they come for when it changes. */
+export interface CowFacts {
+  state: PullState;
+  inMergeQueue: boolean;
+  /** Whether it conflicts with its base branch. */
+  conflict: boolean;
+  /** How its checks stand, or null when it has none. */
+  checks: "running" | "passed" | "failed" | null;
+  /**
+   * How its checks last finished, kept while they run again, so a fix that runs before it passes still cures them;
+   * null before the viewer saw them finish. {@link carryFacts} keeps it.
+   */
+  settled?: "passed" | "failed" | null;
+  /** Its reviewers' verdict: approved, changes requested, or null for neither yet. */
+  verdict: "approved" | "changes" | null;
+  /** How many of its review threads are unresolved. */
+  unresolved: number;
+  /** Its place in the merge queue, or null outside it or while GitHub doesn't say. */
+  queuePosition: number | null;
+}
+
+/** What the cows see of a pull request the moment the viewer opens it. */
+export interface CowArrival {
+  facts: CowFacts;
+  title: string;
+  /** Lines added and deleted, or null in an overview cached before FloHub asked. */
+  additions: number | null;
+  deletions: number | null;
+  /** When it was opened, as an ISO date. */
+  createdAt: string;
+  /** How many of its reviews and comments call something a nit. */
+  nits: number;
+}
+
+/** The fields of GitHub's pull request the facts come from. */
+export interface RawCowPull {
+  state: "OPEN" | "CLOSED" | "MERGED";
+  isDraft: boolean;
+  isInMergeQueue?: boolean;
+  mergeable: "MERGEABLE" | "CONFLICTING" | "UNKNOWN";
+  reviewDecision: "APPROVED" | "CHANGES_REQUESTED" | "REVIEW_REQUIRED" | null;
+  statusCheckRollup: { state: "ERROR" | "EXPECTED" | "FAILURE" | "PENDING" | "SUCCESS" } | null;
+  latestOpinionatedReviews: { nodes: { state: string }[] };
+  reviewThreads: { nodes: { isResolved: boolean }[] };
+  /** Missing in overviews cached before FloHub asked for it. */
+  mergeQueueEntry?: { position: number } | null;
+}
+
+/**
+ * @param pull The pull request as GitHub's GraphQL API gives it.
+ * @param state Where it stands, as {@link pullStateOf} reads it.
+ * @returns Where it stands, as far as the cows care.
+ */
+export function cowFactsOf(pull: RawCowPull, state: PullState): CowFacts {
+  return {
+    state,
+    inMergeQueue: pull.isInMergeQueue ?? false,
+    conflict: pull.mergeable === "CONFLICTING",
+    checks: checksOf(pull.statusCheckRollup?.state),
+    verdict: verdictOf(pull),
+    unresolved: pull.reviewThreads.nodes.filter((thread) => !thread.isResolved).length,
+    queuePosition: pull.mergeQueueEntry?.position ?? null,
+  };
+}
+
+/** @param rollup GitHub's state of all checks. @returns How they stand, for the cows. */
+function checksOf(rollup: NonNullable<RawCowPull["statusCheckRollup"]>["state"] | undefined): CowFacts["checks"] {
+  if (rollup === "PENDING" || rollup === "EXPECTED") return "running";
+  if (rollup === "SUCCESS") return "passed";
+  if (rollup === "FAILURE" || rollup === "ERROR") return "failed";
+  return null;
+}
+
+/**
+ * @param pull The pull request.
+ * @returns Its verdict: GitHub's review decision, or, where the repository requires no reviews and GitHub leaves it
+ *   empty, its latest reviews', a change request outweighing approvals.
+ */
+function verdictOf(pull: Pick<RawCowPull, "reviewDecision" | "latestOpinionatedReviews">): CowFacts["verdict"] {
+  if (pull.reviewDecision === "APPROVED") return "approved";
+  if (pull.reviewDecision === "CHANGES_REQUESTED") return "changes";
+  if (pull.reviewDecision === "REVIEW_REQUIRED") return null;
+  const states = new Set(pull.latestOpinionatedReviews.nodes.map((review) => review.state));
+  if (states.has("CHANGES_REQUESTED")) return "changes";
+  return states.has("APPROVED") ? "approved" : null;
+}
+
+/**
+ * @param previous Where the pull request stood last time, or undefined before the viewer saw it.
+ * @param next Where it stands now, as GitHub says.
+ * @returns The same, with how its checks last finished carried over while they run.
+ */
+export function carryFacts(previous: CowFacts | undefined, next: CowFacts): CowFacts {
+  if (next.checks !== "running") return { ...next, settled: next.checks };
+  const before = previous?.settled ?? previous?.checks;
+  return { ...next, settled: before === "passed" || before === "failed" ? before : null };
+}
+
+/** News a cow comes for, as the viewer watches the pull request change. */
+export type CowNews = "merged" | "queued" | "closed" | "ready" | "failed" | "cured" | "changes" | "approved" | "resolved" | "moved";
+
+/** What each piece of news brings, apart from the merge and the merge queue, which bring the merge cow's tricks. */
+export const NEWS_MOMENTS = {
+  closed: "funeral",
+  ready: "debutante",
+  failed: "vet",
+  cured: "cured",
+  changes: "judge",
+  approved: "coronation",
+  resolved: "grazing",
+  moved: "milkBar",
+} as const satisfies Record<Exclude<CowNews, "merged" | "queued">, CowMoment>;
+
+/**
+ * @param previous Where the pull request stood last time the bar drew it, or undefined before it knew.
+ * @param next Where it stands now.
+ * @returns The news the viewer just watched happen, the most important first, since only one cow comes at a time; null
+ *   when nothing happened. Opening a pull request that changed long ago is no news: the cows only come for news.
+ */
+export function cowNews(previous: CowFacts | undefined, next: CowFacts | undefined): CowNews | null {
+  if (!previous || !next) return null;
+  const open = next.state === "open" || next.state === "draft";
+  const news: [CowNews, boolean][] = [
+    ["merged", previous.state !== "merged" && next.state === "merged"],
+    ["queued", !previous.inMergeQueue && next.inMergeQueue && next.state !== "merged"],
+    ["closed", (previous.state === "open" || previous.state === "draft") && next.state === "closed"],
+    ["ready", previous.state === "draft" && next.state === "open"],
+    ["failed", open && (previous.settled ?? previous.checks) !== "failed" && next.checks === "failed"],
+    ["cured", open && (previous.settled ?? previous.checks) === "failed" && next.checks === "passed"],
+    ["changes", open && previous.verdict !== "changes" && next.verdict === "changes"],
+    ["approved", open && previous.verdict !== "approved" && next.verdict === "approved"],
+    ["resolved", open && previous.unresolved > 0 && next.unresolved === 0],
+    [
+      "moved",
+      next.inMergeQueue && previous.queuePosition !== null && next.queuePosition !== null && next.queuePosition < previous.queuePosition,
+    ],
+  ];
+  return news.find(([, happened]) => happened)?.[0] ?? null;
+}
+
+/** A moment that greets a pull request on arrival. */
+export type ArrivalMoment = Extract<CowMoment, "conflict" | "timeMachine" | "demolition" | "fridge" | "minimalist" | "cobweb" | "salon" | "milkBar">;
+
+/**
+ * @param facts Where the pull request stands.
+ * @param shown Whether two cows already locked horns over it since the viewer opened it.
+ * @returns Whether two cows should lock horns over its merge conflict: once a visit, as soon as GitHub has worked the
+ *   conflict out, which may be a while after the viewer opened it, or once it appears while they watch.
+ */
+export function conflictDue(facts: CowFacts, shown: boolean): boolean {
+  return facts.conflict && (facts.state === "open" || facts.state === "draft") && !shown;
+}
+
+/** A cow that greets a pull request the viewer just opened, and the night to remember, for the night-shift cow. */
+export interface Greeting {
+  show: ArrivalMoment | "nightShift" | null;
+  /** The night the night-shift cow came, to keep, so she comes once a night. */
+  night: string | null;
+}
+
+/**
+ * @param arrival The moment the pull request calls for, as {@link arrivalMoment} picks it.
+ * @param now The viewer's local time.
+ * @param lastNight The night the night-shift cow last came, as {@link nightOf} names it.
+ * @returns The one cow that greets it: two that lock horns over a merge conflict, which the bar warns of too, then the
+ *   night-shift cow once a night, then the moment.
+ */
+export function greetingFor(arrival: ArrivalMoment | null, now: Date, lastNight: string | null): Greeting {
+  if (arrival === "conflict") return { show: arrival, night: null };
+  const night = nightOf(now);
+  if (night && night !== lastNight) return { show: "nightShift", night };
+  return { show: arrival, night: null };
+}
+
+/**
+ * @param position Its place in the merge queue, as GitHub counts it from 1 at the head, or null while unknown.
+ * @returns How many pull requests wait ahead of it, for the cows in line at the milk bar.
+ */
+export function aheadInQueue(position: number | null): number {
+  return Math.max(0, (position ?? 1) - 1);
+}
+
+/** How many lines changed make a pull request huge: the cow carries it in like a fridge. */
+const HUGE_LINES = 2000;
+
+/** How many lines a pull request deletes, at the least, for the demolition cow. */
+const DEMOLITION_LINES = 500;
+
+/** How long a pull request stays open before the cow comes covered in cobwebs, in milliseconds. */
+export const STALE_MS = 21 * 86_400_000;
+
+/** How many nits make a visit to the salon. */
+const NITS = 3;
+
+/**
+ * @param arrival What the cows see of the pull request the viewer just opened.
+ * @param now The time, in milliseconds.
+ * @returns The one cow that comes to greet it, the most telling first, or null for none. Only an open pull request or a
+ *   draft gets one: a merged or closed one is done with.
+ */
+export function arrivalMoment(arrival: CowArrival, now: number): ArrivalMoment | null {
+  const { facts, additions, deletions } = arrival;
+  if (facts.state !== "open" && facts.state !== "draft") return null;
+  const added = additions ?? 0;
+  const deleted = deletions ?? 0;
+  const changed = added + deleted;
+  const known = additions !== null && deletions !== null;
+  const due: [ArrivalMoment, boolean][] = [
+    ["conflict", facts.conflict],
+    ["timeMachine", arrival.title.startsWith('Revert "')],
+    ["demolition", known && deleted >= DEMOLITION_LINES && deleted >= 4 * added],
+    ["fridge", known && changed >= HUGE_LINES],
+    ["minimalist", known && changed > 0 && added <= 1 && deleted <= 1],
+    ["cobweb", now - Date.parse(arrival.createdAt) >= STALE_MS],
+    ["salon", arrival.nits >= NITS],
+    ["milkBar", facts.inMergeQueue],
+  ];
+  return due.find(([, happens]) => happens)?.[0] ?? null;
+}
+
+/**
+ * @param texts Reviews' and comments' texts.
+ * @returns How many of them call something a nit.
+ */
+export function countNits(texts: readonly string[]): number {
+  return texts.filter((text) => /\bnit(?:s|pick\w*)?\b/iu.test(text)).length;
+}
+
+/**
+ * @param now The viewer's local time.
+ * @returns The night it is, named by the evening's date, from 11 pm to 5 am; null by day. The night shift cow comes
+ *   once a night.
+ */
+export function nightOf(now: Date): string | null {
+  const hour = now.getHours();
+  if (hour >= 5 && hour < 23) return null;
+  const evening = new Date(now);
+  if (hour < 5) evening.setDate(evening.getDate() - 1);
+  return dayOf(evening);
+}
+
+/** @param now The viewer's local time. @returns The local day, as YYYY-MM-DD. */
+export function dayOf(now: Date): string {
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+/** @param value A month or a day. @returns It in two digits. */
+function pad(value: number): string {
+  return String(value).padStart(2, "0");
+}
+
+/** What decides which cow celebrates a merge. */
+export interface MergeContext {
+  /** The viewer's local time. */
+  now: Date;
+  viewer: string;
+  /** Who wrote the pull request, and who merged it, when GitHub says. */
+  author: string | null;
+  mergedBy: string | null;
+  /** The local day the viewer last watched a merge, as {@link dayOf} names it, or null for never. */
+  lastMergeDay: string | null;
+}
+
+/**
+ * @param context Who merged whose pull request, when.
+ * @returns The moment that celebrates the merge in place of a trick: the stork when someone else merged the viewer's
+ *   pull request, the panic on a Friday afternoon, the rooster for the first merge of a morning; null for a trick. The rooster
+ *   keeps to mornings, so a viewer who merges once a day still sees tricks.
+ */
+export function mergeMoment(context: MergeContext): Extract<CowMoment, "stork" | "panic" | "rooster"> | null {
+  const { now, viewer, author, mergedBy, lastMergeDay } = context;
+  if (author === viewer && mergedBy !== null && mergedBy !== viewer) return "stork";
+  if (now.getDay() === 5 && now.getHours() >= 14) return "panic";
+  if (now.getHours() < 12 && lastMergeDay !== dayOf(now)) return "rooster";
+  return null;
+}

@@ -1,10 +1,13 @@
 import { pickByRoll } from "./fun";
-import type { PullState } from "./pull-state";
+
+/** Lines a cow can say in a show, one picked at random each time. */
+type Lines = readonly [string, ...string[]];
 
 /**
- * Each trick the merge cow knows, in the order the options page lists them: its name there, the lines she says doing
- * it, one picked at random each time, and its weight, how often a random pick lands on it next to the others, 1 unless
- * it says otherwise.
+ * Each trick the merge cow knows, which she performs when the viewer watches a pull request join the merge queue or get
+ * merged: its name in the cow collection, the lines she says doing it, one picked at random each time, and its weight,
+ * how often a random pick lands on it next to the others, 1 unless it says otherwise. A trick with a weight below 1 is
+ * rare, and shines in the collection.
  */
 export const TRICKS = tricks({
   walk: {
@@ -61,13 +64,117 @@ export const TRICKS = tricks({
     label: "Jump the fence",
     lines: ["Parkour!", "Over the wall, into main.", "Hurdles are for CI.", "Clean jump."],
   },
+  tetris: {
+    label: "Cow Tetris",
+    lines: ["Line clear!", "Perfectly stacked.", "T-spin into main.", "Moo-tris."],
+  },
+  bulletTime: {
+    label: "Bullet time",
+    lines: ["Dodge this.", "There is no conflict.", "I know merge-fu.", "Whoa."],
+  },
+  rocket: {
+    label: "Rocket launch",
+    lines: ["3… 2… 1… MOO!", "Houston, we have a merge.", "One small step for cow.", "To the moon. And main."],
+  },
+  mitosis: {
+    label: "Cow mitosis",
+    lines: ["Moo. Moo. Moo. Moo.", "We are the herd now.", "Scaling horizontally.", "Fork me."],
+  },
+  milkCarton: {
+    label: "Milk carton",
+    lines: ["Have you seen this bug?", "Last seen in your diff.", "Missing since the merge.", "Reward: one cookie."],
+  },
+  synchro: {
+    label: "Synchronized swimming",
+    lines: ["Ten out of ten.", "Perfect sync. Unlike your fork.", "Splash merge.", "The judges are moo-ved."],
+  },
+  cannon: {
+    label: "Cow cannon",
+    lines: ["FIRE!", "Ready. Aim. Merge.", "Fast-forward merge, literally.", "Light the fuse."],
+  },
+  butter: {
+    label: "Butter churn",
+    lines: ["Smooth as butter.", "Churned into main.", "Squash and churn.", "Buttery merge."],
+  },
+  magician: {
+    label: "The magician",
+    lines: ["Ta-da!", "Nothing up my hooves.", "And for my next trick: main.", "It's cows all the way down."],
+  },
+  ghost: {
+    label: "Ghost cow",
+    lines: ["Boo. Merged.", "I haunt main now.", "Ghost of commits past.", "Mooo-oo-ooo…"],
+  },
+  dj: {
+    label: "Cow DJ",
+    lines: ["M-m-m-m-MERGED!", "Drop the base branch.", "Put your hooves in the air.", "This one's for main."],
+  },
+  flip3d: {
+    label: "Cardboard flip",
+    lines: ["You saw nothing.", "I'm a real cow. Mostly.", "2D or not 2D.", "Flat-out merged."],
+  },
+  hungry: {
+    label: "Very hungry cow",
+    lines: ["Nom. That button was green.", "Delicious merge.", "Tastes like main.", "Still hungry."],
+  },
+  balloon: {
+    label: "Hot-air balloon",
+    lines: ["Up, up and a-moo.", "Merge from above.", "Say nothing about the balloon.", "Floating into main."],
+  },
+  surf: {
+    label: "Diff surfing",
+    lines: ["Cowabunga!", "Riding the green wave.", "Gnarly diff.", "Hang ten, merge one."],
+  },
+  bull: {
+    label: "The rival bull",
+    lines: ["Hmph. Adequate.", "I've seen better merges.", "Your cow is too soft on you.", "Tests? Barely.", "Fine. It's merged."],
+    // Rarer still than the UFO: he only drops by now and then to judge.
+    weight: 0.2,
+  },
 });
 
-/** A trick's name in the options page, what the merge cow says doing it, and how often a random pick lands on it. */
+/**
+ * Each moment a cow comes for, other than a merge trick, with its name in the cow collection and what is said in it.
+ * `rare` moments shine in the collection.
+ */
+export const MOMENTS = moments({
+  conflict: { label: "Locked horns", lines: ["Mine.", "I was here first.", "Rebase.", "Accept current change.", "<<<<<<< HEAD"] },
+  vet: { label: "The vet", lines: ["It's the flaky test again.", "Say moo. Hmm.", "Have you tried rerunning it?", "Red. Very red."] },
+  cured: { label: "Cured", lines: ["I'm cured!", "It was just a flaky test.", "Green again!", "The vet is a genius."] },
+  treadmill: { label: "Treadmill", lines: ["Waiting for CI…", "Still running…", "Cardio for checks.", "Huff. Puff."] },
+  /** The checks are done, and she falls off the treadmill, worn out. */
+  treadmillDone: { label: "Off the treadmill", lines: ["Huff… puff… done.", "Checks done. So am I.", "Never again.", "Leg day: over."] },
+  coronation: { label: "The coronation", lines: ["Approved. Bow, peasants.", "Long live the PR.", "Her Royal Moo-jesty.", "Crowned."] },
+  judge: { label: "The judge", lines: ["Objection. Line 42.", "Changes requested. Court adjourned.", "Guilty of a missing test.", "Sustained."] },
+  boomerang: { label: "Boomerang", lines: ["I'm back!", "Again? Fine.", "Round two.", "Miss me?"] },
+  grazing: { label: "Grazing", lines: ["*burp*", "All resolved. Delicious.", "Comments: eaten.", "Nothing left to chew on."] },
+  salon: { label: "The salon", lines: ["Just a nit.", "A little off the top?", "Snip.", "Trim the nits."] },
+  fridge: { label: "The fridge", lines: ["Small PR, they said.", "Lift with your legs.", "Who packed this?", "Just one more file…"] },
+  demolition: { label: "Demolition", lines: ["Beautiful.", "Less code, less bugs.", "Timber!", "Delete it all."] },
+  minimalist: { label: "The minimalist", lines: ["Less is more.", "One line. Perfection.", "…", "Art."] },
+  timeMachine: { label: "Time machine", lines: ["We don't need that commit.", "Great Scott!", "Back to the past.", "1.21 gigamoos!"] },
+  milkBar: { label: "Milk bar queue", lines: ["Now serving…", "Take a number.", "Almost my turn.", "One milkshake for main."] },
+  cobweb: { label: "Cobweb cow", lines: ["Achoo!", "How long was I here?", "Rebase?", "Is it still 2019?"] },
+  nightShift: { label: "Night shift", lines: ["Go to bed.", "*yawn*", "Merge it tomorrow.", "The bugs come out at night."] },
+  panic: { label: "Friday panic", lines: ["IT'S FRIDAY!", "Who merges on a Friday?!", "Hold my milk.", "See you Monday. Maybe."] },
+  rooster: { label: "The rooster", lines: ["COCK-A-DOODLE-MOO!", "Rise and merge!", "First merge of the day!", "Good moo-rning!"] },
+  debutante: { label: "The debutante", lines: ["Ready for review, darling.", "No photos, please.", "Hello, reviewers.", "Draft no more."] },
+  funeral: { label: "The funeral", lines: ["It had so much potential.", "Gone too soon.", "Rest in main. Oh wait.", "*sniff*"] },
+  stork: { label: "The stork", lines: ["It's a feature!", "Special delivery.", "Congratulations!", "Merged by a friend."] },
+  hammock: { label: "Hammock", lines: ["Inbox zero. The merge cow is proud of you.", "Nothing to review. Hammock time.", "Coconut break."] },
+  mailPile: { label: "Buried in mail", lines: ["Moo… help.", "So many reviews.", "Send cookies.", "I'm under here."] },
+});
+
+/** A trick's name in the collection, what the merge cow says doing it, and how often a random pick lands on it. */
 interface Trick {
   label: string;
-  lines: readonly [string, ...string[]];
+  lines: Lines;
   weight?: number;
+}
+
+/** A moment's name in the collection, and what is said in it. */
+interface Moment {
+  label: string;
+  lines: Lines;
 }
 
 /** @param table The tricks by name. @returns The same table, its names kept as a type and its tricks checked. */
@@ -75,60 +182,61 @@ function tricks<Name extends string>(table: Record<Name, Trick>): Record<Name, T
   return table;
 }
 
+/** @param table The moments by name. @returns The same table, its names kept as a type and its moments checked. */
+function moments<Name extends string>(table: Record<Name, Moment>): Record<Name, Moment> {
+  return table;
+}
+
 /** A trick the merge cow knows. */
 export type CowTrick = keyof typeof TRICKS;
+
+/** A moment a cow comes for. */
+export type CowMoment = keyof typeof MOMENTS;
+
+/** Anything a cow can show, which the collection counts. */
+export type CowShow = CowTrick | CowMoment;
 
 /** Every trick's name, in the order {@link TRICKS} lists them. */
 export const TRICK_NAMES = Object.keys(TRICKS) as CowTrick[];
 
+/** Every moment's name, in the order {@link MOMENTS} lists them. */
+export const MOMENT_NAMES = Object.keys(MOMENTS) as CowMoment[];
+
+/** @param name A trick or a moment. @returns Its name in the cow collection. */
+export function showLabel(name: CowShow): string {
+  return isTrick(name) ? TRICKS[name].label : MOMENTS[name].label;
+}
+
+/** @param name A trick or a moment. @returns Whether it is a rare one, which shines in the collection. */
+export function isRare(name: CowShow): boolean {
+  return isTrick(name) && (TRICKS[name].weight ?? 1) < 1;
+}
+
 /** @param name A name. @returns Whether it is a trick the merge cow knows. */
-function isTrick(name: string): name is CowTrick {
+export function isTrick(name: string): name is CowTrick {
   return Object.hasOwn(TRICKS, name);
 }
 
-/** Which trick she performs: always the same one, or a different one at random each time. */
-export type CowSetting = CowTrick | "random";
-
-/** The trick the viewer picked for the merge cow, in sync storage; left out, she picks at random. */
-export const COW_TRICK_KEY = "cowTrick";
-
-/**
- * @param stored What sync storage holds under {@link COW_TRICK_KEY}.
- * @returns The trick it names, or random for anything else, so a fresh install, or a trick a later version dropped,
- *   gets a different one each time.
- */
-export function trickSettingFrom(stored: unknown): CowSetting {
-  return typeof stored === "string" && isTrick(stored) ? stored : "random";
-}
-
-/** @returns Which trick the merge cow performs. */
-export async function readTrickSetting(): Promise<CowSetting> {
-  const stored = await chrome.storage.sync.get(COW_TRICK_KEY);
-  return trickSettingFrom(stored[COW_TRICK_KEY]);
-}
-
-/** @param setting Which trick she should perform, in every browser the profile syncs to. */
-export async function writeTrickSetting(setting: CowSetting): Promise<void> {
-  await chrome.storage.sync.set({ [COW_TRICK_KEY]: setting });
+/** @param name A name. @returns Whether it is a moment a cow comes for. */
+export function isMoment(name: string): name is CowMoment {
+  return Object.hasOwn(MOMENTS, name);
 }
 
 /**
- * @param trick The trick she performs.
+ * @param show A trick or a moment.
  * @param roll A number in [0, 1), like `Math.random()`, that picks the line.
- * @returns What she says doing it.
+ * @returns What is said in it.
  */
-export function lineFor(trick: CowTrick, roll: number): string {
-  return pickByRoll(TRICKS[trick].lines, roll);
+export function lineFor(show: CowShow, roll: number): string {
+  return pickByRoll(isTrick(show) ? TRICKS[show].lines : MOMENTS[show].lines, roll);
 }
 
 /**
- * @param setting Which trick she performs.
- * @param previous The trick she performed last time, which a random pick never repeats.
+ * @param previous The trick she performed last time, which she never repeats.
  * @param roll A number in [0, 1), like `Math.random()`, that picks the trick.
- * @returns The trick the setting names, or one picked at random by the weights.
+ * @returns A trick picked at random by the weights.
  */
-export function pickTrick(setting: CowSetting, previous: CowTrick | undefined, roll: number): CowTrick {
-  if (setting !== "random") return setting;
+export function pickTrick(previous: CowTrick | undefined, roll: number): CowTrick {
   const candidates = TRICK_NAMES.filter((trick) => trick !== previous);
   const weights = candidates.map((trick) => TRICKS[trick].weight ?? 1);
   let left = Math.min(Math.max(roll, 0), 1 - Number.EPSILON) * weights.reduce((sum, weight) => sum + weight, 0);
@@ -137,28 +245,6 @@ export function pickTrick(setting: CowSetting, previous: CowTrick | undefined, r
     if (left < 0) return trick;
   }
   return candidates.at(-1) ?? "walk";
-}
-
-/** What brings the merge cow: the viewer watched the pull request join the merge queue, or get merged. */
-export type CowCue = "queued" | "merged";
-
-/** Where a pull request stands, as far as the merge cow cares. */
-export interface CowWatch {
-  state: PullState;
-  inMergeQueue: boolean;
-}
-
-/**
- * @param previous Where the pull request stood last time the bar drew it, or undefined before it knew.
- * @param next Where it stands now.
- * @returns The merge cow's cue, when the viewer just watched it join the merge queue or get merged; null otherwise.
- *   Opening a pull request that was queued or merged long ago is no cue: the cow only comes for news.
- */
-export function cowCue(previous: CowWatch | undefined, next: CowWatch | undefined): CowCue | null {
-  if (!previous || !next) return null;
-  if (previous.state !== "merged" && next.state === "merged") return "merged";
-  if (!previous.inMergeQueue && next.inMergeQueue && next.state !== "merged") return "queued";
-  return null;
 }
 
 /** What the two cows say when they lock horns over a merge conflict: the left one, then the right one. */
@@ -181,13 +267,17 @@ export function conflictLinesFor(roll: number): ConflictLines {
   return [...pickByRoll(CONFLICT_LINES, roll)];
 }
 
+/** The keys of the Konami code, as `KeyboardEvent.key` names them, which call the stampede. */
+export const KONAMI = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "b", "a"] as const;
+
 /**
- * @param pull Where the pull request on screen stands, as GitHub just said, and whether it conflicts with its base
- *   branch. The cache may know of a conflict resolved since.
- * @param shown Whether the cows already locked horns over it since the viewer opened it.
- * @returns Whether two cows should lock horns over its merge conflict: once each time the viewer opens a pull request
- *   that is open, or a draft, and conflicts.
+ * @param progress How many keys of the code the viewer typed in a row so far.
+ * @param key The key just pressed, as `KeyboardEvent.key` names it.
+ * @returns How many keys of the code are typed now; the code's length when it is complete.
  */
-export function conflictDue(pull: { state: PullState; conflict: boolean }, shown: boolean): boolean {
-  return pull.conflict && (pull.state === "open" || pull.state === "draft") && !shown;
+export function konamiStep(progress: number, key: string): number {
+  const typed = key.length === 1 ? key.toLowerCase() : key;
+  if (KONAMI[progress] === typed) return progress + 1;
+  // A wrong key may still start the code over, as a third ↑ after two does.
+  return KONAMI[0] === typed ? (progress === 2 ? 2 : 1) : 0;
 }

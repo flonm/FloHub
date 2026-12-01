@@ -7,8 +7,9 @@ import { renderShortcutList } from "./ui/shortcut-list";
 import { assignEntry, knownEntries, loadProfiles, PROFILES_KEY, type Profiles, saveProfiles } from "./core/profiles";
 import { type ProfileActions, renderProfileEditor } from "./ui/profile-view";
 import { FUN_KEY, funFrom, readFun, writeFun } from "./core/fun";
-import { COW_TRICK_KEY, readTrickSetting, trickSettingFrom, TRICKS, writeTrickSetting } from "./core/cow";
-import { MergeCow } from "./ui/merge-cow";
+import { DEX_KEY, dexFrom, rankOf, readDex } from "./core/cow-dex";
+import { renderCowDex } from "./ui/cow-dex-view";
+import { MergeCow, playsOnStage } from "./ui/merge-cow";
 
 const form = document.querySelector<HTMLFormElement>("#token-form");
 const input = document.querySelector<HTMLInputElement>("#token");
@@ -25,8 +26,7 @@ const entryForm = document.querySelector<HTMLFormElement>("#add-entry");
 const entryInput = document.querySelector<HTMLInputElement>("#entry");
 const entryStatus = document.querySelector<HTMLParagraphElement>("#entry-status");
 const funBox = document.querySelector<HTMLInputElement>("#fun");
-const trickSelect = document.querySelector<HTMLSelectElement>("#cow-trick");
-const showCow = document.querySelector<HTMLButtonElement>("#cow-show");
+const dexBox = document.querySelector<HTMLDivElement>("#cow-dex");
 const origins = requiredOrigins();
 
 const shortcuts = shortcutHelp(isMac(navigator.platform));
@@ -82,24 +82,21 @@ if (funBox) {
   });
 }
 
-if (trickSelect && showCow) {
-  const random = el("option", { value: "random" }, "Random, a different trick each time");
-  const tricks = Object.entries(TRICKS).map(([trick, { label }]) => el("option", { value: trick }, label));
-  trickSelect.replaceChildren(random, ...tricks);
-  void readTrickSetting().then((setting) => (trickSelect.value = setting));
-  trickSelect.addEventListener("change", () => void writeTrickSetting(trickSettingFrom(trickSelect.value)));
-  chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === "sync" && Object.hasOwn(changes, COW_TRICK_KEY)) trickSelect.value = trickSettingFrom(changes[COW_TRICK_KEY]?.newValue);
-  });
+if (dexBox) {
   const cow = new MergeCow();
-  showCow.addEventListener("click", () => cow.perform(trickSettingFrom(trickSelect.value)));
+  const draw = (dex: ReturnType<typeof dexFrom>): void => {
+    cow.setRank(rankOf(dex.merges));
+    dexBox.replaceChildren(renderCowDex(dex, (name) => cow.replay(name), playsOnStage));
+  };
+  void readDex().then(draw);
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === "sync" && Object.hasOwn(changes, DEX_KEY)) draw(dexFrom(changes[DEX_KEY]?.newValue));
+  });
 }
 
-/** @param on Whether fun mode is on, which the checkbox shows; the merge cow's controls only matter while it is. */
+/** @param on Whether fun mode is on, which the checkbox shows. */
 function showFun(on: boolean): void {
   if (funBox) funBox.checked = on;
-  if (trickSelect) trickSelect.disabled = !on;
-  if (showCow) showCow.disabled = !on;
 }
 
 /** Every change reads the profiles afresh, so one made in the popup meanwhile isn't undone. */

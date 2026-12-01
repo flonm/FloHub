@@ -71,6 +71,10 @@ query ($owner: String!, $name: String!, $number: Int!) {
       id
       author { login }
       viewerCanUpdate
+      additions
+      deletions
+      mergedBy { login }
+      mergeQueueEntry { position }
       forcePushes: timelineItems(last: 100, itemTypes: [HEAD_REF_FORCE_PUSHED_EVENT]) {
         nodes { ... on HeadRefForcePushedEvent { createdAt } }
       }
@@ -265,6 +269,11 @@ interface RawOverview {
             turnThreads?: { nodes: RawTurnThread[] };
             /** Missing from overviews cached before FloHub read re-requests from the timeline. */
             reviewRequestedEvents?: { nodes: RawReviewRequestEvent[] };
+            /** Lines added and deleted, who merged it and its place in the merge queue, for the cows. */
+            additions?: number;
+            deletions?: number;
+            mergedBy?: { login: string } | null;
+            mergeQueueEntry?: { position: number } | null;
           })
       | null;
   } | null;

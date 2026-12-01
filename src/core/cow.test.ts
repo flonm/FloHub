@@ -1,6 +1,21 @@
 import { describe, expect, test } from "bun:test";
-import type { PullState } from "./pull-state";
-import { CONFLICT_LINES, conflictDue, conflictLinesFor, type CowCue, type CowSetting, type CowTrick, cowCue, type CowWatch, lineFor, pickTrick, TRICK_NAMES, trickSettingFrom, TRICKS } from "./cow";
+import {
+  CONFLICT_LINES,
+  conflictLinesFor,
+  type CowTrick,
+  isMoment,
+  isRare,
+  isTrick,
+  KONAMI,
+  konamiStep,
+  lineFor,
+  MOMENT_NAMES,
+  MOMENTS,
+  pickTrick,
+  showLabel,
+  TRICK_NAMES,
+  TRICKS,
+} from "./cow";
 
 const tricks = TRICK_NAMES;
 
@@ -11,77 +26,83 @@ describe("the merge cow", () => {
     expect(lineFor(trick, 0.999)).toBe(lines.at(-1)!);
   });
 
-  test.each<[unknown, CowSetting]>([
-    [undefined, "random"],
-    ["random", "random"],
-    ["backwards", "backwards"],
-    ["moonwalk", "random"],
-    ["toString", "random"],
-    [3, "random"],
-    [null, "random"],
-  ])("a stored %p means %p: anything but a trick she knows lets her pick at random", (stored, setting) => {
-    expect(trickSettingFrom(stored)).toBe(setting);
-  });
-
-  test("a trick the viewer picked is what she performs, every time, even the one she did last", () => {
-    expect(pickTrick("fence", "fence", 0)).toBe("fence");
-    expect(pickTrick("fence", undefined, 0.99)).toBe("fence");
+  test.each(MOMENT_NAMES)("the roll picks what is said in the moment %p, from its own lines", (moment) => {
+    const lines: readonly string[] = MOMENTS[moment].lines;
+    expect(lineFor(moment, 0)).toBe(lines[0]!);
+    expect(lineFor(moment, 0.999)).toBe(lines.at(-1)!);
   });
 
   test("a random pick can land on every trick", () => {
-    const picked = new Set(Array.from({ length: 1000 }, (_, index) => pickTrick("random", undefined, index / 1000)));
+    const picked = new Set(Array.from({ length: 1000 }, (_, index) => pickTrick(undefined, index / 1000)));
     expect(new Set(tricks)).toEqual(picked);
   });
 
   test.each(tricks)("a random pick never repeats %p, whatever the roll", (previous) => {
-    for (let roll = 0; roll < 1; roll += 0.01) expect(pickTrick("random", previous, roll)).not.toBe(previous);
+    for (let roll = 0; roll < 1; roll += 0.01) expect(pickTrick(previous, roll)).not.toBe(previous);
   });
 
-  test("the UFO comes for her about a third as often as any other trick", () => {
-    const picks = Array.from({ length: 10_000 }, (_, index) => pickTrick("random", undefined, index / 10_000));
+  test("the UFO comes for her about a third as often as any other trick, the rival bull a fifth", () => {
+    const picks = Array.from({ length: 10_000 }, (_, index) => pickTrick(undefined, index / 10_000));
     const count = (trick: CowTrick): number => picks.filter((picked) => picked === trick).length;
     expect(count("abduction") / count("walk")).toBeCloseTo(0.35, 2);
+    expect(count("bull") / count("walk")).toBeCloseTo(0.2, 1);
   });
 
   test("a roll outside [0, 1) still picks a trick", () => {
-    expect(tricks).toContain(pickTrick("random", "walk", 1));
-    expect(tricks).toContain(pickTrick("random", "walk", -1));
+    expect(tricks).toContain(pickTrick("walk", 1));
+    expect(tricks).toContain(pickTrick("walk", -1));
   });
 
-  const open = { state: "open", inMergeQueue: false } as const;
-  const queued = { state: "open", inMergeQueue: true } as const;
-  const merged = { state: "merged", inMergeQueue: false } as const;
+  test("only the tricks that come less often are rare, and shine in the collection", () => {
+    expect([...tricks, ...MOMENT_NAMES].filter((name) => isRare(name))).toEqual(["abduction", "bull"]);
+  });
 
-  test.each<[string, CowWatch | undefined, CowWatch | undefined, CowCue | null]>([
-    ["an open one gets merged", open, merged, "merged"],
-    ["a draft gets merged", { state: "draft", inMergeQueue: false }, merged, "merged"],
-    ["a closed one gets merged", { state: "closed", inMergeQueue: false }, merged, "merged"],
-    ["a queued one gets merged", queued, merged, "merged"],
-    ["an open one joins the merge queue", open, queued, "queued"],
-    ["a merged one is opened", undefined, merged, null],
-    ["a queued one is opened", undefined, queued, null],
-    ["a merged one stays merged", merged, merged, null],
-    ["a queued one stays queued", queued, queued, null],
-    ["a queued one leaves the queue", queued, open, null],
-    ["an open one gets closed", open, { state: "closed", inMergeQueue: false }, null],
-    ["the pull request goes away", open, undefined, null],
-  ])("she comes when %s: %p → %p is %p, only for news the viewer watched", (_, previous, next, cue) => {
-    expect(cowCue(previous, next)).toBe(cue);
+  test("tricks and moments have different names, so the collection counts each apart", () => {
+    expect(tricks.filter((name) => isMoment(name))).toEqual([]);
+    expect(MOMENT_NAMES.filter((name) => isTrick(name))).toEqual([]);
+  });
+
+  test("names that only look like a trick or moment, from Object's prototype, are neither", () => {
+    expect(isTrick("toString")).toBe(false);
+    expect(isMoment("constructor")).toBe(false);
+  });
+
+  test("a show's label in the collection is its trick's or its moment's", () => {
+    expect(showLabel("abduction")).toBe("UFO abduction");
+    expect(showLabel("vet")).toBe("The vet");
   });
 
   test("the roll picks what the two conflict cows say, as a pair", () => {
     expect(conflictLinesFor(0)).toEqual(CONFLICT_LINES[0]);
     expect(conflictLinesFor(0.999)).toEqual(CONFLICT_LINES.at(-1)!);
   });
+});
 
-  test.each<[string, PullState, boolean, boolean, boolean]>([
-    ["an open one conflicts", "open", true, false, true],
-    ["a draft conflicts", "draft", true, false, true],
-    ["they already locked horns over it", "open", true, true, false],
-    ["it doesn't conflict", "open", false, false, false],
-    ["a closed one conflicts", "closed", true, false, false],
-    ["a merged one conflicts", "merged", true, false, false],
-  ])("two cows lock horns when %s: %p", (_, state, conflict, shown, due) => {
-    expect(conflictDue({ state, conflict }, shown)).toBe(due);
+/** @param keys Keys pressed in a row. @returns How far into the Konami code they get. */
+function type(keys: readonly string[]): number {
+  let progress = 0;
+  for (const key of keys) progress = konamiStep(progress, key);
+  return progress;
+}
+
+describe("the Konami code", () => {
+  test("the whole code, in order, completes it", () => {
+    expect(type(KONAMI)).toBe(KONAMI.length);
+  });
+
+  test("B and A count with Caps Lock or Shift held", () => {
+    expect(type([...KONAMI.slice(0, 8), "B", "A"])).toBe(KONAMI.length);
+  });
+
+  test("a wrong key starts over", () => {
+    expect(type(["ArrowUp", "ArrowUp", "ArrowDown", "x"])).toBe(0);
+  });
+
+  test("a wrong key that is the code's first starts it again", () => {
+    expect(type(["ArrowUp", "ArrowUp", "ArrowDown", "ArrowUp"])).toBe(1);
+  });
+
+  test("a third ↑ keeps the two before it", () => {
+    expect(type(["ArrowUp", "ArrowUp", "ArrowUp", ...KONAMI.slice(2)])).toBe(KONAMI.length);
   });
 });

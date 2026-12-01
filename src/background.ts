@@ -51,7 +51,11 @@ chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === INBOX_ALARM) void refreshInbox().catch(() => undefined);
 });
 chrome.runtime.onStartup.addListener(() => void refreshInbox().catch(() => undefined));
-chrome.runtime.onInstalled.addListener(() => void refreshInbox().catch(() => undefined));
+chrome.runtime.onInstalled.addListener(() => {
+  void refreshInbox().catch(() => undefined);
+  // The merge cow's trick picker is gone: she picks at random, and the cow collection keeps what the viewer found.
+  void chrome.storage.sync.remove("cowTrick").catch(() => undefined);
+});
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "sync" && (Object.hasOwn(changes, REVIEW_SCOPES_KEY) || Object.hasOwn(changes, IGNORED_REPOS_KEY))) void refreshInboxAgain().catch(() => undefined);
   if ((area === "local" && Object.hasOwn(changes, MARKS_KEY)) || (area === "sync" && Object.hasOwn(changes, PROFILES_KEY))) {

@@ -1,0 +1,56 @@
+import type { Meta, StoryObj } from "@storybook/html-vite";
+import { MOMENT_NAMES, TRICK_NAMES } from "../core/cow";
+import { BEARD_MERGES, BELL_MERGES, type CowDex } from "../core/cow-dex";
+import { renderCowDex } from "../ui/cow-dex-view";
+import { renderHammock, renderMailPile } from "../ui/inbox-cows";
+import { MergeCow, playsOnStage } from "../ui/merge-cow";
+import { inOptions, inPopup } from "./shadow";
+
+/** @param dex A collection. @returns It drawn as the options page does, its cards playing their shows. */
+function collection(dex: CowDex): HTMLElement {
+  const cow = new MergeCow();
+  return inOptions(
+    renderCowDex(dex, (name) => cow.replay(name), playsOnStage),
+  );
+}
+
+const meta = {
+  title: "Fun/Cow collection",
+  parameters: {
+    docs: {
+      description: {
+        component:
+          "The options page lists every trick and moment the viewer has seen, with a button to see it again, and a blank card for each one still out there. Rare ones shine. The merge cow earns a gold bell after 100 merges and a beard after 500.",
+      },
+    },
+  },
+} satisfies Meta;
+
+export default meta;
+type Story = StoryObj;
+
+/** A fresh install: every card blank. */
+export const NothingFound: Story = { render: () => collection({ seen: {}, merges: 0 }) };
+
+/** A few found, one of them the rare UFO, which shines. */
+export const SomeFound: Story = {
+  render: () => collection({ seen: { walk: 4, gallop: 2, abduction: 1, conflict: 3, vet: 2, treadmill: 9, hammock: 1 }, merges: 7 }),
+};
+
+/** Every card found, the merge cow bearded. */
+export const AllFound: Story = {
+  render: () =>
+    collection({
+      seen: Object.fromEntries([...TRICK_NAMES, ...MOMENT_NAMES].map((name, index) => [name, (index % 5) + 1])),
+      merges: BEARD_MERGES,
+    }),
+};
+
+/** A hundred merges in: the gold bell. */
+export const GoldBell: Story = { render: () => collection({ seen: { walk: 60, rooster: 40, bull: 1 }, merges: BELL_MERGES }) };
+
+/** In fun mode, an empty inbox shows the merge cow on her hammock. */
+export const Hammock: Story = { render: () => inPopup(renderHammock()) };
+
+/** In fun mode, ten or more pull requests waiting on the viewer bury her in mail. */
+export const BuriedInMail: Story = { render: () => inPopup(renderMailPile(12)) };
