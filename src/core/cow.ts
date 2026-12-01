@@ -130,6 +130,12 @@ export const TRICKS = tricks({
     // Rarer still than the UFO: he only drops by now and then to judge.
     weight: 0.2,
   },
+  bake: {
+    label: "化け: the pixel cow",
+    lines: ["I'm… 16-bit?!", "Look at my shading!", "Merged, in glorious pixels.", "Moo. But crisper.", "Nobody said main does this."],
+    // As rare as the UFO: a transformation lands harder as a surprise.
+    weight: 0.35,
+  },
 });
 
 /**

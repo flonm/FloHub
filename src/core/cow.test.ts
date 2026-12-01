@@ -41,10 +41,11 @@ describe("the merge cow", () => {
     for (let roll = 0; roll < 1; roll += 0.01) expect(pickTrick(previous, roll)).not.toBe(previous);
   });
 
-  test("the UFO comes for her about a third as often as any other trick, the rival bull a fifth", () => {
+  test("the UFO and the pixel cow come about a third as often as any other trick, the rival bull a fifth", () => {
     const picks = Array.from({ length: 10_000 }, (_, index) => pickTrick(undefined, index / 10_000));
     const count = (trick: CowTrick): number => picks.filter((picked) => picked === trick).length;
     expect(count("abduction") / count("walk")).toBeCloseTo(0.35, 2);
+    expect(count("bake") / count("walk")).toBeCloseTo(0.35, 2);
     expect(count("bull") / count("walk")).toBeCloseTo(0.2, 1);
   });
 
@@ -54,7 +55,7 @@ describe("the merge cow", () => {
   });
 
   test("only the tricks that come less often are rare, and shine in the collection", () => {
-    expect([...tricks, ...MOMENT_NAMES].filter((name) => isRare(name))).toEqual(["abduction", "bull"]);
+    expect([...tricks, ...MOMENT_NAMES].filter((name) => isRare(name))).toEqual(["abduction", "bull", "bake"]);
   });
 
   test("tricks and moments have different names, so the collection counts each apart", () => {

@@ -1,6 +1,7 @@
 import type { CowTrick } from "../core/cow";
 import { el } from "./dom";
 import { actor, art, bubble, cowBody, cowHead, type Show } from "./cow-parts";
+import { PIXEL_COW_ANIMATIONS, PIXEL_COW_CELL, PIXEL_COW_FLASH_FRAME, PIXEL_COW_FPS, PIXEL_COW_SHEET } from "./pixel-cow";
 
 /** She walks across the bottom of the page, left to right. */
 const walk: Show = {
@@ -1178,6 +1179,122 @@ const bull: Show = {
   },
 };
 
+/** How long the transformation takes, start to end, in milliseconds. */
+const BAKE_MS = 13_000;
+/** How many screen pixels the pixel cow draws for each of her art pixels. */
+const BAKE_SCALE = 2;
+/** How long one frame of the pixel cow lasts. */
+const BAKE_FRAME_MS = 1000 / PIXEL_COW_FPS;
+/** When the ASCII cow, standing in the middle, starts to shake. */
+const BAKE_SHAKE_AT = 2600;
+/** When she asks what is happening to her. */
+const BAKE_GASP_AT = 2900;
+/** When the sparkles start to gather on her. */
+const BAKE_MORPH_AT = 4400;
+/** When the starburst flashes and the ASCII cow is gone. */
+const BAKE_FLASH_AT = BAKE_MORPH_AT + PIXEL_COW_FLASH_FRAME * BAKE_FRAME_MS;
+/** When the pixel cow stands there, done popping out. */
+const BAKE_MORPH_END = BAKE_MORPH_AT + PIXEL_COW_ANIMATIONS.bake.frames * BAKE_FRAME_MS;
+/** When she bounces off to the right. */
+const BAKE_LEAVE_AT = 9200;
+/** One cell of the sheet on the page. */
+const BAKE_CELL = PIXEL_COW_CELL * BAKE_SCALE;
+
+/** @param ms A time in the transformation. @returns Where it falls in the show, as a keyframe selector. */
+function bakeAt(ms: number): string {
+  return `${((ms / BAKE_MS) * 100).toFixed(2)}%`;
+}
+
+/** @returns Keyframes that shake the ASCII cow harder and harder, from when she starts until the flash. */
+function bakeShake(): string {
+  const steps = 40;
+  const stops = [`0%, ${bakeAt(BAKE_SHAKE_AT)} { translate: 0 0; rotate: 0deg; }`];
+  for (let step = 1; step <= steps; step++) {
+    const strength = step / steps;
+    const side = step % 2 === 0 ? -1 : 1;
+    const ms = BAKE_SHAKE_AT + (BAKE_FLASH_AT - BAKE_SHAKE_AT) * strength;
+    stops.push(
+      `${bakeAt(ms)} { translate: ${(side * (1 + 4 * strength)).toFixed(1)}px ${(-(step % 3) * 2 * strength).toFixed(1)}px; rotate: ${(side * 3 * strength).toFixed(1)}deg; }`,
+    );
+  }
+  return stops.join("\n  ");
+}
+
+/** @param animation One of the pixel cow's animations. @returns Its row of the sheet as a background position. */
+function bakeRow(animation: keyof typeof PIXEL_COW_ANIMATIONS): string {
+  return `${-PIXEL_COW_ANIMATIONS[animation].row * BAKE_CELL}px`;
+}
+
+const BAKE_COLUMNS = Math.max(...Object.values(PIXEL_COW_ANIMATIONS).map((animation) => animation.frames));
+
+/**
+ * 化け: she walks in as ever, stops and starts to shake, and asks what is happening to her. Sparkles gather, a starburst
+ * flashes, and she pops out of it as a pixel-art cow, beams, and bounces off.
+ */
+const bake: Show = {
+  ms: BAKE_MS,
+  css: `
+.bake { animation: bake var(--show) both, bake-gone var(--show) step-end both; }
+/* She trots in for eight strides, which ends her on the ground as she stops in the middle. */
+.bake .cow { animation: trot 300ms ease-in-out 8 alternate; }
+.bake .body { animation: bake-shake var(--show) linear both; }
+.bake .moo { animation: bake-gasp var(--show) step-end both; }
+.bake-glint { position: absolute; font: 700 16px/1 ${SANS}; animation: bake-glints var(--show) step-end both, bake-twinkle 360ms ease-in-out infinite alternate; }
+.bake-glint:nth-of-type(1) { left: -14px; top: 8px; color: var(--fgColor-attention, #9a6700); }
+.bake-glint:nth-of-type(2) { left: 150px; top: -6px; color: var(--fgColor-done, #8250df); animation-delay: 0ms, 120ms; }
+.bake-glint:nth-of-type(3) { left: 70px; top: -20px; color: var(--fgColor-accent, #0969da); animation-delay: 0ms, 240ms; }
+.bake-glint:nth-of-type(4) { left: 176px; top: 56px; color: var(--fgColor-attention, #9a6700); animation-delay: 0ms, 60ms; }
+.bake-pixel { bottom: 8px; animation: bake-pixel var(--show) both; }
+.bake-pixel .moo { animation: bake-moo var(--show) step-end both; }
+/* She faces left in the sheet, and turns round to walk right like the ASCII cow. */
+.bake-sprite { position: relative; width: ${BAKE_CELL}px; height: ${BAKE_CELL}px; scale: -1 1; }
+.bake-sprite span {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: url("${PIXEL_COW_SHEET}") no-repeat 0 0 / ${BAKE_COLUMNS * BAKE_CELL}px ${Object.keys(PIXEL_COW_ANIMATIONS).length * BAKE_CELL}px;
+  image-rendering: pixelated;
+}
+.bake-sprite .bake-morph {
+  background-position-y: ${bakeRow("bake")};
+  animation:
+    bake-morph ${PIXEL_COW_ANIMATIONS.bake.frames * BAKE_FRAME_MS}ms steps(${PIXEL_COW_ANIMATIONS.bake.frames}, jump-none) ${BAKE_MORPH_AT}ms both,
+    bake-morph-on var(--show) step-end both;
+}
+.bake-sprite .bake-idle { background-position-y: ${bakeRow("idle")}; animation: bake-row-idle ${PIXEL_COW_ANIMATIONS.idle.frames * BAKE_FRAME_MS}ms steps(${PIXEL_COW_ANIMATIONS.idle.frames}) infinite, bake-idle-on var(--show) step-end both; }
+.bake-sprite .bake-move { background-position-y: ${bakeRow("move")}; animation: bake-row-move ${PIXEL_COW_ANIMATIONS.move.frames * BAKE_FRAME_MS}ms steps(${PIXEL_COW_ANIMATIONS.move.frames}) infinite, bake-move-on var(--show) step-end both; }
+@keyframes bake {
+  0% { transform: translateX(var(--offstage-left)); animation-timing-function: ease-out; }
+  20%, 100% { transform: translateX(calc(50vw - 90px)); }
+}
+@keyframes bake-shake {
+  ${bakeShake()}
+}
+@keyframes bake-gone { 0% { opacity: 1; } ${bakeAt(BAKE_FLASH_AT)}, 100% { opacity: 0; } }
+@keyframes bake-gasp { 0% { opacity: 0; } ${bakeAt(BAKE_GASP_AT)} { opacity: 1; } ${bakeAt(BAKE_FLASH_AT)}, 100% { opacity: 0; } }
+@keyframes bake-glints { 0% { opacity: 0; } ${bakeAt(BAKE_GASP_AT + 400)} { opacity: 1; } ${bakeAt(BAKE_MORPH_AT)}, 100% { opacity: 0; } }
+@keyframes bake-twinkle { from { scale: 0.5; rotate: 0deg; } to { scale: 1.2; rotate: 45deg; } }
+@keyframes bake-pixel {
+  0%, ${bakeAt(BAKE_LEAVE_AT)} { transform: translateX(calc(50vw - 97px)); }
+  100% { transform: translateX(var(--offstage-right)); }
+}
+@keyframes bake-moo { 0% { opacity: 0; } ${bakeAt(BAKE_MORPH_END + 300)} { opacity: 1; } }
+@keyframes bake-morph { from { background-position-x: 0; } to { background-position-x: ${-(PIXEL_COW_ANIMATIONS.bake.frames - 1) * BAKE_CELL}px; } }
+@keyframes bake-row-idle { from { background-position-x: 0; } to { background-position-x: ${-PIXEL_COW_ANIMATIONS.idle.frames * BAKE_CELL}px; } }
+@keyframes bake-row-move { from { background-position-x: 0; } to { background-position-x: ${-PIXEL_COW_ANIMATIONS.move.frames * BAKE_CELL}px; } }
+@keyframes bake-morph-on { 0% { opacity: 0; } ${bakeAt(BAKE_MORPH_AT)} { opacity: 1; } ${bakeAt(BAKE_MORPH_END)}, 100% { opacity: 0; } }
+@keyframes bake-idle-on { 0% { opacity: 0; } ${bakeAt(BAKE_MORPH_END)} { opacity: 1; } ${bakeAt(BAKE_LEAVE_AT)}, 100% { opacity: 0; } }
+@keyframes bake-move-on { 0% { opacity: 0; } ${bakeAt(BAKE_LEAVE_AT)}, 100% { opacity: 1; } }
+`,
+  build: (moo) => {
+    const ascii = cowBody();
+    for (const glint of ["✦", "✧", "✦", "✧"]) ascii.append(el("span", { class: "bake-glint" }, glint));
+    const sprite = el("div", { class: "bake-sprite" });
+    sprite.append(el("span", { class: "bake-morph" }), el("span", { class: "bake-idle" }), el("span", { class: "bake-move" }));
+    return [actor("bake", bubble("What's happening to me??"), ascii), actor("bake-pixel", bubble(moo), sprite)];
+  },
+};
+
 /** Every trick's show, by the trick's name. */
 export const TRICK_SHOWS: Record<CowTrick, Show> = {
   walk,
@@ -1207,4 +1324,5 @@ export const TRICK_SHOWS: Record<CowTrick, Show> = {
   balloon,
   surf,
   bull,
+  bake,
 };
