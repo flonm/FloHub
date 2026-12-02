@@ -143,7 +143,6 @@ export const TRICKS = tricks({
  * `rare` moments shine in the collection.
  */
 export const MOMENTS = moments({
-  conflict: { label: "Locked horns", lines: ["Mine.", "I was here first.", "Rebase.", "Accept current change.", "<<<<<<< HEAD"] },
   vet: { label: "The vet", lines: ["It's the flaky test again.", "Say moo. Hmm.", "Have you tried rerunning it?", "Red. Very red."] },
   cured: { label: "Cured", lines: ["I'm cured!", "It was just a flaky test.", "Green again!", "The vet is a genius."] },
   treadmill: { label: "Treadmill", lines: ["Waiting for CI…", "Still running…", "Cardio for checks.", "Huff. Puff."] },
@@ -250,26 +249,6 @@ export function pickTrick(previous: CowTrick | undefined, roll: number): CowTric
     if (left < 0) return trick;
   }
   return candidates.at(-1) ?? "walk";
-}
-
-/** What the two cows say when they lock horns over a merge conflict: the left one, then the right one. */
-export const CONFLICT_LINES: readonly [ConflictLines, ...ConflictLines[]] = [
-  ["Mine.", "No, mine."],
-  ["I was here first.", "I'm newer."],
-  ["Rebase.", "You rebase."],
-  ["Accept current change.", "Accept incoming change."],
-  ["<<<<<<< HEAD", ">>>>>>> main"],
-];
-
-/** What the two conflict cows say: the left one, then the right one. */
-type ConflictLines = [left: string, right: string];
-
-/**
- * @param roll A number in [0, 1), like `Math.random()`, that picks the lines.
- * @returns What the two cows say, the left one first.
- */
-export function conflictLinesFor(roll: number): ConflictLines {
-  return [...pickByRoll(CONFLICT_LINES, roll)];
 }
 
 /** The keys of the Konami code, as `KeyboardEvent.key` names them, which call the stampede. */

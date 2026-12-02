@@ -1,7 +1,5 @@
 import { describe, expect, test } from "bun:test";
 import {
-  CONFLICT_LINES,
-  conflictLinesFor,
   type CowTrick,
   isMoment,
   isRare,
@@ -71,11 +69,6 @@ describe("the merge cow", () => {
   test("a show's label in the collection is its trick's or its moment's", () => {
     expect(showLabel("abduction")).toBe("UFO abduction");
     expect(showLabel("vet")).toBe("The vet");
-  });
-
-  test("the roll picks what the two conflict cows say, as a pair", () => {
-    expect(conflictLinesFor(0)).toEqual(CONFLICT_LINES[0]);
-    expect(conflictLinesFor(0.999)).toEqual(CONFLICT_LINES.at(-1)!);
   });
 });
 

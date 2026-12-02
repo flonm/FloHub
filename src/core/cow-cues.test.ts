@@ -3,7 +3,6 @@ import {
   aheadInQueue,
   arrivalMoment,
   carryFacts,
-  conflictDue,
   type CowArrival,
   type CowFacts,
   cowFactsOf,
@@ -18,7 +17,7 @@ import {
   STALE_MS,
 } from "./cow-cues";
 
-const OPEN: CowFacts = { state: "open", inMergeQueue: false, conflict: false, checks: "passed", verdict: null, unresolved: 0, queuePosition: null };
+const OPEN: CowFacts = { state: "open", inMergeQueue: false, checks: "passed", verdict: null, unresolved: 0, queuePosition: null };
 
 /** @param changes What differs from an open pull request with passing checks. @returns The facts. */
 function facts(changes: Partial<CowFacts>): CowFacts {
@@ -28,7 +27,6 @@ function facts(changes: Partial<CowFacts>): CowFacts {
 const RAW: RawCowPull = {
   state: "OPEN",
   isDraft: false,
-  mergeable: "MERGEABLE",
   reviewDecision: null,
   statusCheckRollup: null,
   latestOpinionatedReviews: { nodes: [] },
@@ -59,15 +57,14 @@ describe("what the cows see of a pull request", () => {
     expect(cowFactsOf(raw, "open").verdict).toBe(verdict);
   });
 
-  test("the unresolved threads are counted, the merge queue place and the conflict read", () => {
+  test("the unresolved threads are counted, and the merge queue place read", () => {
     const raw: RawCowPull = {
       ...RAW,
-      mergeable: "CONFLICTING",
       isInMergeQueue: true,
       mergeQueueEntry: { position: 3 },
       reviewThreads: { nodes: [{ isResolved: true }, { isResolved: false }, { isResolved: false }] },
     };
-    expect(cowFactsOf(raw, "open")).toEqual({ ...OPEN, conflict: true, inMergeQueue: true, queuePosition: 3, unresolved: 2, checks: null });
+    expect(cowFactsOf(raw, "open")).toEqual({ ...OPEN, inMergeQueue: true, queuePosition: 3, unresolved: 2, checks: null });
   });
 
   test("an overview cached before FloHub asked for the merge queue knows of none", () => {
@@ -145,19 +142,6 @@ describe("checks that run again", () => {
   });
 });
 
-describe("the conflict cows", () => {
-  test.each<[string, Partial<CowFacts>, boolean, boolean]>([
-    ["an open one conflicts", { conflict: true }, false, true],
-    ["a draft conflicts", { state: "draft", conflict: true }, false, true],
-    ["they already locked horns over it", { conflict: true }, true, false],
-    ["it doesn't conflict, or GitHub hasn't worked it out yet", {}, false, false],
-    ["a closed one conflicts", { state: "closed", conflict: true }, false, false],
-    ["a merged one conflicts", { state: "merged", conflict: true }, false, false],
-  ])("come when %s: %p", (_, changes, shown, due) => {
-    expect(conflictDue(facts(changes), shown)).toBe(due);
-  });
-});
-
 describe("the merge queue", () => {
   test.each<[number | null, number]>([
     [1, 0],
@@ -174,7 +158,6 @@ describe("the greeting", () => {
   const DAY = new Date(2026, 11, 1, 15, 0);
 
   test.each<[string, ReturnType<typeof arrivalMoment>, Date, string | null, ReturnType<typeof greetingFor>]>([
-    ["a conflict at night", "conflict", NIGHT, null, { show: "conflict", night: null }],
     ["a revert on the first visit of a night", "timeMachine", NIGHT, null, { show: "nightShift", night: "2026-12-01" }],
     ["a revert later that night", "timeMachine", NIGHT, "2026-12-01", { show: "timeMachine", night: null }],
     ["nothing special on the first visit of a night", null, NIGHT, "2026-11-30", { show: "nightShift", night: "2026-12-01" }],
@@ -194,7 +177,6 @@ describe("the cow that greets a pull request", () => {
 
   test.each<[string, Partial<CowArrival>, ReturnType<typeof arrivalMoment>]>([
     ["an ordinary one", {}, null],
-    ["a conflict", { facts: facts({ conflict: true }) }, "conflict"],
     ["a revert", { title: 'Revert "Add a thing"' }, "timeMachine"],
     ["a title that only mentions a revert", { title: "Fix the revert button" }, null],
     ["a huge diff, which no cow comes for any more", { additions: 2847, deletions: 12 }, null],
@@ -208,7 +190,6 @@ describe("the cow that greets a pull request", () => {
     ["one open for a day less", { createdAt: new Date(NOW - STALE_MS + 86_400_000).toISOString() }, null],
     ["three nits", { nits: 3 }, "salon"],
     ["one in the merge queue", { facts: facts({ inMergeQueue: true }) }, "milkBar"],
-    ["a conflicting revert", { facts: facts({ conflict: true }), title: 'Revert "x"' }, "conflict"],
     ["a huge revert", { title: 'Revert "x"', additions: 3000 }, "timeMachine"],
     ["a huge deletion", { additions: 0, deletions: 4000 }, "demolition"],
     ["a merged revert", { facts: facts({ state: "merged" }), title: 'Revert "x"' }, null],

@@ -5,8 +5,6 @@ import type { PullState } from "./pull-state";
 export interface CowFacts {
   state: PullState;
   inMergeQueue: boolean;
-  /** Whether it conflicts with its base branch. */
-  conflict: boolean;
   /** How its checks stand, or null when it has none. */
   checks: "running" | "passed" | "failed" | null;
   /**
@@ -40,7 +38,6 @@ export interface RawCowPull {
   state: "OPEN" | "CLOSED" | "MERGED";
   isDraft: boolean;
   isInMergeQueue?: boolean;
-  mergeable: "MERGEABLE" | "CONFLICTING" | "UNKNOWN";
   reviewDecision: "APPROVED" | "CHANGES_REQUESTED" | "REVIEW_REQUIRED" | null;
   statusCheckRollup: { state: "ERROR" | "EXPECTED" | "FAILURE" | "PENDING" | "SUCCESS" } | null;
   latestOpinionatedReviews: { nodes: { state: string }[] };
@@ -58,7 +55,6 @@ export function cowFactsOf(pull: RawCowPull, state: PullState): CowFacts {
   return {
     state,
     inMergeQueue: pull.isInMergeQueue ?? false,
-    conflict: pull.mergeable === "CONFLICTING",
     checks: checksOf(pull.statusCheckRollup?.state),
     verdict: verdictOf(pull),
     unresolved: pull.reviewThreads.nodes.filter((thread) => !thread.isResolved).length,
@@ -142,17 +138,7 @@ export function cowNews(previous: CowFacts | undefined, next: CowFacts | undefin
 }
 
 /** A moment that greets a pull request on arrival. */
-export type ArrivalMoment = Extract<CowMoment, "conflict" | "timeMachine" | "demolition" | "minimalist" | "cobweb" | "salon" | "milkBar">;
-
-/**
- * @param facts Where the pull request stands.
- * @param shown Whether two cows already locked horns over it since the viewer opened it.
- * @returns Whether two cows should lock horns over its merge conflict: once a visit, as soon as GitHub has worked the
- *   conflict out, which may be a while after the viewer opened it, or once it appears while they watch.
- */
-export function conflictDue(facts: CowFacts, shown: boolean): boolean {
-  return facts.conflict && (facts.state === "open" || facts.state === "draft") && !shown;
-}
+export type ArrivalMoment = Extract<CowMoment, "timeMachine" | "demolition" | "minimalist" | "cobweb" | "salon" | "milkBar">;
 
 /** A cow that greets a pull request the viewer just opened, and the night to remember, for the night-shift cow. */
 export interface Greeting {
@@ -165,11 +151,9 @@ export interface Greeting {
  * @param arrival The moment the pull request calls for, as {@link arrivalMoment} picks it.
  * @param now The viewer's local time.
  * @param lastNight The night the night-shift cow last came, as {@link nightOf} names it.
- * @returns The one cow that greets it: two that lock horns over a merge conflict, which the bar warns of too, then the
- *   night-shift cow once a night, then the moment.
+ * @returns The one cow that greets it: the night-shift cow once a night, then the moment.
  */
 export function greetingFor(arrival: ArrivalMoment | null, now: Date, lastNight: string | null): Greeting {
-  if (arrival === "conflict") return { show: arrival, night: null };
   const night = nightOf(now);
   if (night && night !== lastNight) return { show: "nightShift", night };
   return { show: arrival, night: null };
@@ -206,7 +190,6 @@ export function arrivalMoment(arrival: CowArrival, now: number): ArrivalMoment |
   const changed = added + deleted;
   const known = additions !== null && deletions !== null;
   const due: [ArrivalMoment, boolean][] = [
-    ["conflict", facts.conflict],
     ["timeMachine", arrival.title.startsWith('Revert "')],
     ["demolition", known && deleted >= DEMOLITION_LINES && deleted >= 4 * added],
     ["minimalist", known && changed > 0 && added <= 1 && deleted <= 1],

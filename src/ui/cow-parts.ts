@@ -2,7 +2,7 @@ import { el } from "./dom";
 
 /**
  * A show a cow puts on: what it puts on the stage, its keyframes, and how long it lasts. Its lines are what the cows in
- * it say: one for most, more where a show takes more, like the left cow's and the right one's for the conflict.
+ * it say: one for most, more where a show takes more, like the milk bar's queue.
  */
 export interface Show<Lines extends string[] = [moo: string]> {
   /**

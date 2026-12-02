@@ -34,7 +34,7 @@ export const NothingFound: Story = { render: () => collection({ seen: {}, merges
 
 /** A few found, one of them the rare UFO, which shines. */
 export const SomeFound: Story = {
-  render: () => collection({ seen: { walk: 4, gallop: 2, abduction: 1, conflict: 3, vet: 2, treadmill: 9, hammock: 1 }, merges: 7 }),
+  render: () => collection({ seen: { walk: 4, gallop: 2, abduction: 1, timeMachine: 3, vet: 2, treadmill: 9, hammock: 1 }, merges: 7 }),
 };
 
 /** Every card found, the merge cow bearded. */

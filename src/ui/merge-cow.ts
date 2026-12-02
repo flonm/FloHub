@@ -1,4 +1,4 @@
-import { CONFLICT_LINES, type CowShow, type CowTrick, lineFor, pickTrick } from "../core/cow";
+import { type CowShow, type CowTrick, lineFor, pickTrick } from "../core/cow";
 import type { CowRank } from "../core/cow-dex";
 import { WatchTimer } from "../core/watch-timer";
 import type { Show } from "./cow-parts";
@@ -231,10 +231,6 @@ export class MergeCow {
    */
   replay(name: CowShow): void {
     const moo = lineFor(name, Math.random());
-    if (name === "conflict") {
-      this.show("conflict", [...CONFLICT_LINES[0]]);
-      return;
-    }
     if (name === "milkBar" || name === "funeral") {
       this.show(name, [moo, name === "milkBar" ? "3" : "feature/my-branch"]);
       return;

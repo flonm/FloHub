@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/html-vite";
-import { CONFLICT_LINES, isTrick, lineFor, MOMENTS, TRICKS } from "../core/cow";
+import { isTrick, lineFor, MOMENTS, TRICKS } from "../core/cow";
 import type { CowRank } from "../core/cow-dex";
 import { cowBody } from "../ui/cow-parts";
 import { PULL_SHOWS } from "../ui/cow-pull-shows";
@@ -27,12 +27,11 @@ function linesFor<Name extends ShowName>(show: Name, moo: string): ShowLines<Nam
   const first = (): string => (isTrick(show) ? TRICKS[show].lines[0] : lineFor(show, 0));
   const said = moo || first();
   const extra: Partial<Record<ShowName, string>> = {
-    conflict: moo ? "No, mine." : CONFLICT_LINES[0][1],
     milkBar: "3",
     funeral: "feat/cow-pyramid",
   };
   const more = extra[show];
-  return (more === undefined ? [said] : [moo || (show === "conflict" ? CONFLICT_LINES[0][0] : said), more]) as ShowLines<Name>;
+  return (more === undefined ? [said] : [said, more]) as ShowLines<Name>;
 }
 
 let stage: MergeCow | undefined;
@@ -215,8 +214,6 @@ export const Stork: Story = { args: { show: "stork" } };
 
 // Moments: what a pull request is when the viewer opens it, and when a merge happens.
 
-/** A pull request with a merge conflict: two cows lock horns. */
-export const Conflict: Story = { args: { show: "conflict" } };
 /** Mostly deletions: the wrecking ball. */
 export const Demolition: Story = { args: { show: "demolition" } };
 /** A one-line pull request: the minimalist in a turtleneck. */
