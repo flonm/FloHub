@@ -217,8 +217,6 @@ export const Stork: Story = { args: { show: "stork" } };
 
 /** A pull request with a merge conflict: two cows lock horns. */
 export const Conflict: Story = { args: { show: "conflict" } };
-/** A huge diff: she staggers in under a fridge-sized box. */
-export const Fridge: Story = { args: { show: "fridge" } };
 /** Mostly deletions: the wrecking ball. */
 export const Demolition: Story = { args: { show: "demolition" } };
 /** A one-line pull request: the minimalist in a turtleneck. */

@@ -96,57 +96,6 @@ function cowWith(...parts: HTMLElement[]): HTMLElement {
   return body;
 }
 
-/** She staggers in under a box the size of a fridge, the diff's size on its side, buckles in the middle and staggers on. */
-const fridge: Show = {
-  ms: 8000,
-  css: `
-.fridge { animation: fridge var(--show) both; }
-.fridge .moo { animation: fridge-moo var(--show) step-end both; }
-.fridge-load { position: relative; display: flex; flex-direction: column; align-items: flex-start; transform-origin: 50% 100%; animation: fridge-stagger 900ms ease-in-out infinite alternate; }
-/* About four times her width and taller than she is, so it towers over her. */
-.fridge-box {
-  display: grid;
-  place-items: center;
-  box-sizing: border-box;
-  width: 560px;
-  height: 230px;
-  margin: 0 0 -2px -205px;
-  padding: 8px 14px;
-  font-size: 20px;
-  line-height: 1.5;
-  border: 2px solid var(--fgColor-muted, #59636e);
-  border-radius: 4px;
-  background: var(--bgColor-attention-muted, #fff8c5);
-  text-align: center;
-  font-weight: 700;
-  animation: fridge-sink var(--show) both;
-}
-.fridge-box .fridge-plus { color: var(--fgColor-success, #1a7f37); }
-.fridge-box .fridge-minus { color: var(--fgColor-danger, #d1242f); }
-.fridge .cow { transform-origin: 50% 100%; animation: trot 450ms ease-in-out infinite alternate, fridge-buckle var(--show) both; }
-.fridge-sweat { position: absolute; left: 152px; top: 236px; font-size: 16px; animation: fridge-sweat var(--show) both; }
-@keyframes fridge {
-  0% { transform: translateX(var(--offstage-left)); animation-timing-function: ease-out; }
-  40%, 62% { transform: translateX(calc(50vw - 110px)); animation-timing-function: ease-in; }
-  100% { transform: translateX(var(--offstage-right)); }
-}
-@keyframes fridge-stagger { from { rotate: -4deg; } to { rotate: 4deg; } }
-@keyframes fridge-buckle { 0%, 42%, 60%, 100% { scale: 1 1; } 46%, 56% { scale: 1.06 0.78; } }
-@keyframes fridge-sink { 0%, 42%, 60%, 100% { translate: 0 0; } 46%, 56% { translate: 0 18px; } }
-@keyframes fridge-sweat { 0%, 44% { opacity: 0; translate: 0 0; } 48% { opacity: 1; } 70% { opacity: 1; translate: 6px 14px; } 74%, 100% { opacity: 0; translate: 6px 18px; } }
-@keyframes fridge-moo { 0% { opacity: 0; } 44% { opacity: 1; } 82% { opacity: 0; } }
-`,
-  build: (moo) => {
-    const box = el("pre", { class: "fridge-box" });
-    const label = el("span");
-    label.append(el("span", { class: "fridge-plus" }, "+2,847"), " ", el("span", { class: "fridge-minus" }, "−12"), "\n↑ THIS SIDE UP ↑\nFRAGILE · 214 FILES");
-    box.append(label);
-    const load = el("div", { class: "fridge-load" });
-    load.append(box, cowBody(), prop("fridge-sweat", "💦"));
-    return [actor("fridge", bubble(moo), load)];
-  },
-};
-
 /** What the wrecking ball knocks down: deleted lines, stacked like bricks, each flying its own way. */
 const BRICKS: [line: string, flyX: number, flyY: number, turn: number][] = [
   ["- class LegacyAdapter {", 260, -220, 70],
@@ -759,7 +708,6 @@ const rooster: Show = {
 /** The shows that greet a pull request on arrival, or celebrate a merge in place of a trick, by the moment's name. */
 export const PULL_SHOWS = {
   conflict,
-  fridge,
   demolition,
   minimalist,
   timeMachine,

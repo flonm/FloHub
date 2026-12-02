@@ -142,7 +142,7 @@ export function cowNews(previous: CowFacts | undefined, next: CowFacts | undefin
 }
 
 /** A moment that greets a pull request on arrival. */
-export type ArrivalMoment = Extract<CowMoment, "conflict" | "timeMachine" | "demolition" | "fridge" | "minimalist" | "cobweb" | "salon" | "milkBar">;
+export type ArrivalMoment = Extract<CowMoment, "conflict" | "timeMachine" | "demolition" | "minimalist" | "cobweb" | "salon" | "milkBar">;
 
 /**
  * @param facts Where the pull request stands.
@@ -183,9 +183,6 @@ export function aheadInQueue(position: number | null): number {
   return Math.max(0, (position ?? 1) - 1);
 }
 
-/** How many lines changed make a pull request huge: the cow carries it in like a fridge. */
-const HUGE_LINES = 2000;
-
 /** How many lines a pull request deletes, at the least, for the demolition cow. */
 const DEMOLITION_LINES = 500;
 
@@ -212,7 +209,6 @@ export function arrivalMoment(arrival: CowArrival, now: number): ArrivalMoment |
     ["conflict", facts.conflict],
     ["timeMachine", arrival.title.startsWith('Revert "')],
     ["demolition", known && deleted >= DEMOLITION_LINES && deleted >= 4 * added],
-    ["fridge", known && changed >= HUGE_LINES],
     ["minimalist", known && changed > 0 && added <= 1 && deleted <= 1],
     ["cobweb", now - Date.parse(arrival.createdAt) >= STALE_MS],
     ["salon", arrival.nits >= NITS],

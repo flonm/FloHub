@@ -175,10 +175,10 @@ describe("the greeting", () => {
 
   test.each<[string, ReturnType<typeof arrivalMoment>, Date, string | null, ReturnType<typeof greetingFor>]>([
     ["a conflict at night", "conflict", NIGHT, null, { show: "conflict", night: null }],
-    ["a huge diff on the first visit of a night", "fridge", NIGHT, null, { show: "nightShift", night: "2026-12-01" }],
-    ["a huge diff later that night", "fridge", NIGHT, "2026-12-01", { show: "fridge", night: null }],
+    ["a revert on the first visit of a night", "timeMachine", NIGHT, null, { show: "nightShift", night: "2026-12-01" }],
+    ["a revert later that night", "timeMachine", NIGHT, "2026-12-01", { show: "timeMachine", night: null }],
     ["nothing special on the first visit of a night", null, NIGHT, "2026-11-30", { show: "nightShift", night: "2026-12-01" }],
-    ["a huge diff by day", "fridge", DAY, null, { show: "fridge", night: null }],
+    ["a revert by day", "timeMachine", DAY, null, { show: "timeMachine", night: null }],
     ["nothing special by day", null, DAY, null, { show: null, night: null }],
   ])("for %s is %p", (_, arrival, now, lastNight, greeting) => {
     expect(greetingFor(arrival, now, lastNight)).toEqual(greeting);
@@ -197,8 +197,7 @@ describe("the cow that greets a pull request", () => {
     ["a conflict", { facts: facts({ conflict: true }) }, "conflict"],
     ["a revert", { title: 'Revert "Add a thing"' }, "timeMachine"],
     ["a title that only mentions a revert", { title: "Fix the revert button" }, null],
-    ["a huge diff", { additions: 1900, deletions: 100 }, "fridge"],
-    ["one line short of huge", { additions: 1900, deletions: 99 }, null],
+    ["a huge diff, which no cow comes for any more", { additions: 2847, deletions: 12 }, null],
     ["mostly deletions", { additions: 100, deletions: 600 }, "demolition"],
     ["many deletions, as many additions", { additions: 600, deletions: 600 }, null],
     ["a one-line change", { additions: 1, deletions: 1 }, "minimalist"],

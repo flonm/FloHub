@@ -154,7 +154,6 @@ export const MOMENTS = moments({
   boomerang: { label: "Boomerang", lines: ["I'm back!", "Again? Fine.", "Round two.", "Miss me?"] },
   grazing: { label: "Grazing", lines: ["*burp*", "All resolved. Delicious.", "Comments: eaten.", "Nothing left to chew on."] },
   salon: { label: "The salon", lines: ["Just a nit.", "A little off the top?", "Snip.", "Trim the nits."] },
-  fridge: { label: "The fridge", lines: ["Small PR, they said.", "Lift with your legs.", "Who packed this?", "Just one more file…"] },
   demolition: { label: "Demolition", lines: ["Beautiful.", "Less code, less bugs.", "Timber!", "Delete it all."] },
   minimalist: { label: "The minimalist", lines: ["Less is more.", "One line. Perfection.", "…", "Art."] },
   timeMachine: { label: "Time machine", lines: ["We don't need that commit.", "Great Scott!", "Back to the past.", "1.21 gigamoos!"] },
