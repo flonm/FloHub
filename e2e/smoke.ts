@@ -3,6 +3,7 @@ import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import nodePath from "node:path";
 import { type BrowserContext, chromium, type Locator, type Page, type Route } from "playwright";
+import { isConflict } from "../src/core/cow-families";
 
 process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS = "1";
 
@@ -2760,10 +2761,12 @@ const conflictContext = await launch("light", async (route) => createFixture({ c
 await conflictContext.serviceWorkers()[0]?.evaluate(async () => chrome.storage.sync.set({ funMode: true }));
 const conflictPage = await conflictContext.newPage();
 await conflictPage.goto(`${PULL_URL}/files`);
-await conflictPage.locator("flohub-merge-cow .conflict-sign").waitFor({ state: "attached" });
+const conflictStage = conflictPage.locator("flohub-merge-cow .stage");
+await conflictStage.waitFor({ state: "attached" });
+const conflictShow = (await conflictStage.getAttribute("data-show")) ?? "";
 check(
-  (await conflictPage.locator("flohub-merge-cow .conflict-cow").count()) === 2,
-  "in fun mode, two cows lock horns when the viewer opens a pull request with a merge conflict",
+  isConflict(conflictShow),
+  `in fun mode, one of the conflict cows comes when the viewer opens a pull request with a merge conflict: ${conflictShow}`,
 );
 await conflictContext.close();
 

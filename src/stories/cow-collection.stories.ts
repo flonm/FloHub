@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/html-vite";
 import { MOMENT_NAMES, TRICK_NAMES } from "../core/cow";
+import { CONFLICT_NAMES, HAUL_NAMES } from "../core/cow-families";
 import { BEARD_MERGES, BELL_MERGES, type CowDex } from "../core/cow-dex";
 import { renderCowDex } from "../ui/cow-dex-view";
 import { renderHammock, renderMailPile } from "../ui/inbox-cows";
@@ -20,7 +21,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "The options page lists every trick and moment the viewer has seen, with a button to see it again, and a blank card for each one still out there. Rare ones shine. The merge cow earns a gold bell after 100 merges and a beard after 500.",
+          "The options page lists every trick and moment the viewer has seen, with a button to see it again, and a blank card for each one still out there. Uncommon ones have a coloured edge, rare ones shine, and legendary ones are foil that follows the pointer. The merge cow earns a gold bell after 100 merges and a beard after 500.",
       },
     },
   },
@@ -34,14 +35,23 @@ export const NothingFound: Story = { render: () => collection({ seen: {}, merges
 
 /** A few found, one of them the rare UFO, which shines. */
 export const SomeFound: Story = {
-  render: () => collection({ seen: { walk: 4, gallop: 2, abduction: 1, conflict: 3, vet: 2, treadmill: 9, hammock: 1 }, merges: 7 }),
+  render: () => collection({ seen: { walk: 4, gallop: 2, abduction: 1, conflict: 3, vet: 2, treadmill: 9, hammock: 1, fridge: 2 }, merges: 7 }),
+};
+
+/** One card of each rarity in both families; hover the legendary ones to see the foil follow the pointer. */
+export const EveryRarity: Story = {
+  render: () =>
+    collection({
+      seen: { conflict: 5, chess: 2, joust: 1, partyHat: 1, colossi: 1, fridge: 4, piano: 2, hoard: 1, butler: 1, liftoff: 1 },
+      merges: 3,
+    }),
 };
 
 /** Every card found, the merge cow bearded. */
 export const AllFound: Story = {
   render: () =>
     collection({
-      seen: Object.fromEntries([...TRICK_NAMES, ...MOMENT_NAMES].map((name, index) => [name, (index % 5) + 1])),
+      seen: Object.fromEntries([...TRICK_NAMES, ...MOMENT_NAMES, ...CONFLICT_NAMES, ...HAUL_NAMES].map((name, index) => [name, (index % 5) + 1])),
       merges: BEARD_MERGES,
     }),
 };
