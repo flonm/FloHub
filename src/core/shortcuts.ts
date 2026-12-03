@@ -105,7 +105,7 @@ const NO_MATCH: ShortcutMatch = { action: null, claim: false };
  * turns a pull request into a draft, or a draft ready for review. ] and [ step through the unresolved threads, V shows
  * or hides the versions view, F goes to the next file not marked Viewed and ⇧F marks the one in view first. C then B
  * copies the branch, R then R asks again everyone whose verdict is on an older version, and P then P pokes everyone
- * who hasn't answered. In fun mode, M then O then O sends off a cow that stays on screen. ? shows the list of them all.
+ * who hasn't answered. In fun mode, M then O then O sends off a cow that stays on screen. ? shows the list of them all, but that one.
  * @param mac Whether the viewer is on macOS.
  * @param fun Whether fun mode is on now, which the chords only it has need.
  * @returns A function that takes each keydown and returns what it completes and whether to claim it.
@@ -198,10 +198,18 @@ export type ShortcutMatcher = ((input: KeyInput) => ShortcutMatch) & {
  */
 export function chordHints(prefix: string, mac: boolean): { key: string; action: string }[] {
   const typed = prefix.split("");
-  return shortcutHelp(mac)
+  return [...shortcutHelp(mac), ...SECRET_SHORTCUTS]
     .filter((row) => row.join === "then" && row.keys.length > typed.length && typed.every((key, index) => row.keys[index]?.toLowerCase() === key))
     .map((row) => ({ key: row.keys.slice(typed.length).join(" "), action: row.action }));
 }
+
+/**
+ * The shortcuts the list keeps to itself, as the cows are a surprise: only the hint after a pause names them, to someone
+ * who already typed their first key.
+ */
+export const SECRET_SHORTCUTS: readonly ShortcutHelp[] = [
+  { keys: ["M", "O", "O"], join: "then", action: "In fun mode: send off a cow that stays on screen, until it would leave anyway" },
+];
 
 /** One row of the shortcut list: the keys, pressed one after the other or as alternatives, and what they do. */
 export interface ShortcutHelp {
@@ -231,7 +239,6 @@ export function shortcutHelp(mac: boolean): ShortcutHelp[] {
     { keys: ["F"], join: null, action: "Go to the next file you haven't marked Viewed" },
     { keys: ["⇧F"], join: null, action: "Mark the file in view as Viewed, and go to the next" },
     { keys: ["V"], join: null, action: "Show or hide the versions view" },
-    { keys: ["M", "O", "O"], join: "then", action: "In fun mode: send off a cow that stays on screen, until it would leave anyway" },
     { keys: ["R", "R"], join: "then", action: "Re-request review from everyone whose verdict is on an older version" },
     { keys: ["P", "P"], join: "then", action: "Poke every requested reviewer who hasn't answered yet" },
     ...(mac

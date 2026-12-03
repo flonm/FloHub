@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { CHORD_TIMEOUT_MS, chordHints, createShortcutMatcher, githubStackKey, isMac, type KeyInput, shortcutHelp } from "./shortcuts";
+import { CHORD_TIMEOUT_MS, chordHints, createShortcutMatcher, githubStackKey, isMac, type KeyInput, SECRET_SHORTCUTS, shortcutHelp } from "./shortcuts";
 
 function press(key: string, time: number, overrides: Partial<KeyInput> = {}): KeyInput {
   return { key, time, metaKey: false, ctrlKey: false, shiftKey: false, altKey: false, repeat: false, editable: false, ...overrides };
@@ -254,8 +254,13 @@ describe("the shortcut list", () => {
     expect(keys(false).some((key) => key.includes("Esc") && key !== "Esc")).toBe(false);
   });
 
-  test("every chord it lists is one the matcher acts on", () => {
-    for (const row of shortcutHelp(true)) {
+  test("keeps M O O to itself, as the cows are a surprise", () => {
+    expect(keys(true)).not.toContain("M");
+    expect(keys(false)).not.toContain("M");
+  });
+
+  test("every chord it lists, and every one it keeps to itself, is one the matcher acts on", () => {
+    for (const row of [...shortcutHelp(true), ...SECRET_SHORTCUTS]) {
       if (row.join !== "then") continue;
       const match = createShortcutMatcher(true, () => true);
       const typed = row.keys.map((key) => key.toLowerCase());
