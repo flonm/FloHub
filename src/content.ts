@@ -134,7 +134,7 @@ const COW_DAYS_KEY = "cowDays";
 let konami = 0;
 const favicon = new Favicon();
 const MAC = isMac(navigator.platform);
-const matchShortcut = createShortcutMatcher(MAC);
+const matchShortcut = createShortcutMatcher(MAC, () => fun);
 const chordHint = new ChordHint();
 /** How long the first key of a chord waits alone before the hint shows what may follow, in milliseconds. */
 const HINT_DELAY_MS = 600;
@@ -1046,14 +1046,14 @@ function onKeydown(event: KeyboardEvent): void {
 }
 
 /**
- * Shows what may follow a chord's first key, once it has waited alone a while, and keeps the chord open until the next
- * key. Not when the key moved the focus into a text field, as R does when it quotes the selected text.
- * @param first The chord's first key, lower case.
+ * Shows what may follow the keys of a chord typed so far, once they have waited alone a while, and keeps the chord open
+ * until the next key. Not when the key moved the focus into a text field, as R does when it quotes the selected text.
+ * @param first The keys of the chord typed so far, lower case.
  */
 function showChordHint(first: string): void {
   if (matchShortcut.pending(performance.now()) !== first || typingIn(document.activeElement)) return;
   matchShortcut.hold();
-  chordHint.show(first.toUpperCase(), chordHints(first, MAC));
+  chordHint.show(first.toUpperCase().split("").join(" "), chordHints(first, MAC));
 }
 
 /** Puts the hint away, and drops the chord it waits on, when the viewer clicks or leaves the window instead. */

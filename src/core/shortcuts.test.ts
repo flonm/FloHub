@@ -153,10 +153,31 @@ describe("createShortcutMatcher", () => {
     expect(run([press("f", 0, { metaKey: true }), press("F", 10, { shiftKey: true, altKey: true })])).toEqual([null, null]);
   });
 
-  test("H sends off the cow that stays on screen, and leaves ⌘H, ⇧H and a text field to the page", () => {
-    expect(run([press("h", 0)])).toEqual([{ type: "hideCow" }]);
-    expect(claims([press("h", 0)])).toEqual([true]);
-    expect(run([press("h", 0, { metaKey: true }), press("H", 10, { shiftKey: true }), press("h", 20, { editable: true })])).toEqual([null, null, null]);
+  test("in fun mode, M then O then O sends off the cow that stays on screen, every key claimed", () => {
+    const match = createShortcutMatcher(true, () => true);
+    const moo = [press("m", 0), press("o", 100), press("o", 200)];
+    expect(moo.map((key) => match(key))).toEqual([
+      { action: null, claim: true },
+      { action: null, claim: true },
+      { action: { type: "hideCow" }, claim: true },
+    ]);
+  });
+
+  test("without fun mode, M O O is left to the page, which picks a milestone on M", () => {
+    expect(claims([press("m", 0), press("o", 100), press("o", 200)])).toEqual([false, false, false]);
+    expect(run([press("m", 0), press("o", 100), press("o", 200)])).toEqual([null, null, null]);
+  });
+
+  test("M O O must come within the chord's time, key by key, and a wrong key ends it", () => {
+    const match = createShortcutMatcher(true, () => true);
+    const late = [press("m", 0), press("o", 100), press("o", 100 + CHORD_TIMEOUT_MS + 1)].map((key) => match(key).action);
+    expect(late).toEqual([null, null, null]);
+    const wrong = [press("m", 0), press("x", 100), press("o", 200)].map((key) => match(key).action);
+    expect(wrong).toEqual([null, null, null]);
+    expect(match.pending(0)).toBeNull();
+    match(press("m", 1000));
+    match(press("o", 1100));
+    expect(match.pending(1200)).toBe("mo");
   });
 
   test("a single key ends an open chord", () => {
@@ -210,8 +231,14 @@ describe("chordHints", () => {
     expect(chordHints("v", true)).toEqual([]);
   });
 
+  test("lists the keys still to type of a longer chord", () => {
+    const moo = "In fun mode: send off a cow that stays on screen, until it would leave anyway";
+    expect(chordHints("m", true)).toEqual([{ key: "O O", action: moo }]);
+    expect(chordHints("mo", true)).toEqual([{ key: "O", action: moo }]);
+  });
+
   test("every key that starts a chord has hints", () => {
-    for (const prefix of ["r", "c", "d", "p"]) expect(chordHints(prefix, false).length).toBeGreaterThan(0);
+    for (const prefix of ["r", "c", "d", "p", "m", "mo"]) expect(chordHints(prefix, false).length).toBeGreaterThan(0);
   });
 });
 
@@ -230,10 +257,11 @@ describe("the shortcut list", () => {
   test("every chord it lists is one the matcher acts on", () => {
     for (const row of shortcutHelp(true)) {
       if (row.join !== "then") continue;
-      const match = createShortcutMatcher(true);
-      const [first = "", second = ""] = row.keys.map((key) => key.toLowerCase());
-      match(press(first, 0));
-      expect(match(press(second, 100)).action).not.toBeNull();
+      const match = createShortcutMatcher(true, () => true);
+      const typed = row.keys.map((key) => key.toLowerCase());
+      const leading = typed.slice(0, -1);
+      for (const [index, key] of leading.entries()) match(press(key, index * 100));
+      expect(match(press(typed.at(-1) ?? "", typed.length * 100)).action).not.toBeNull();
     }
   });
 

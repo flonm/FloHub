@@ -297,7 +297,7 @@ export class MergeCow {
   }
 
   /**
-   * Takes her off the treadmill at once, without the fall, when the viewer presses H. She stays away until these
+   * Takes her off the treadmill at once, without the fall, when the viewer types M O O. She stays away until these
    * checks finish, and comes back for the next run of them or the next pull request. It counts for nothing in the cow
    * collection.
    */

@@ -56,8 +56,12 @@ const NAVIGATION: Record<string, ShortcutAction> = {
   ArrowDown: { type: "navigate", direction: -1 },
 };
 
-/** Keys that start a chord, whether the page may still see that first key, and the keys that complete it. */
-const CHORDS: Record<string, { claimFirstKey: boolean; next: Record<string, ShortcutAction> }> = {
+/**
+ * The keys typed so far of each chord that goes on, whether the page may still see its first key, and the keys that
+ * complete it. A chord of three keys has an entry for its first key and one for its first two, and a key that only
+ * comes in fun mode says so.
+ */
+const CHORDS: Record<string, { claimFirstKey: boolean; next: Record<string, ShortcutAction>; fun?: true }> = {
   r: { claimFirstKey: false, next: REVIEW_CHORDS },
   c: {
     claimFirstKey: true,
@@ -66,13 +70,15 @@ const CHORDS: Record<string, { claimFirstKey: boolean; next: Record<string, Shor
   // GitHub binds no D or P on a pull request, so their first key is claimed like C's.
   d: { claimFirstKey: true, next: { d: { type: "state", intent: "toggle-draft" } } },
   p: { claimFirstKey: true, next: { p: { type: "ask", who: "waiting" } } },
+  // GitHub opens its milestone picker on M, which would take the O's; in fun mode M O O is the cow's, so M is claimed.
+  m: { claimFirstKey: true, next: {}, fun: true },
+  mo: { claimFirstKey: true, next: { o: { type: "hideCow" } }, fun: true },
 };
 
 /** Single keys, which GitHub binds to nothing on a pull request. */
 const SINGLE_KEYS: Record<string, ShortcutAction> = {
   v: { type: "versions" },
   f: { type: "file", markViewed: false },
-  h: { type: "hideCow" },
 };
 
 /**
@@ -99,12 +105,18 @@ const NO_MATCH: ShortcutMatch = { action: null, claim: false };
  * turns a pull request into a draft, or a draft ready for review. ] and [ step through the unresolved threads, V shows
  * or hides the versions view, F goes to the next file not marked Viewed and ⇧F marks the one in view first. C then B
  * copies the branch, R then R asks again everyone whose verdict is on an older version, and P then P pokes everyone
- * who hasn't answered. In fun mode, H sends off a cow that stays on screen. ? shows the list of them all.
+ * who hasn't answered. In fun mode, M then O then O sends off a cow that stays on screen. ? shows the list of them all.
  * @param mac Whether the viewer is on macOS.
+ * @param fun Whether fun mode is on now, which the chords only it has need.
  * @returns A function that takes each keydown and returns what it completes and whether to claim it.
  */
-export function createShortcutMatcher(mac: boolean): ShortcutMatcher {
+export function createShortcutMatcher(mac: boolean, fun: () => boolean = () => false): ShortcutMatcher {
   let chord: { prefix: string; at: number } | null = null;
+  /** @param typed The keys typed so far, lower case. @returns The chord they start, if it is one the viewer has now. */
+  const chordFor = (typed: string): (typeof CHORDS)[string] | undefined => {
+    const found = CHORDS[typed];
+    return found && (!found.fun || fun()) ? found : undefined;
+  };
 
   const match = (input: KeyInput): ShortcutMatch => {
     if (input.editable || input.repeat) {
@@ -141,9 +153,14 @@ export function createShortcutMatcher(mac: boolean): ShortcutMatcher {
     chord = null;
     const completed = open ? CHORDS[open]?.next[key] : undefined;
     if (completed) return { action: completed, claim: true };
+    const further = open ? chordFor(open + key) : undefined;
+    if (further) {
+      chord = { prefix: open + key, at: input.time };
+      return { action: null, claim: true };
+    }
     const single = SINGLE_KEYS[key];
     if (single) return { action: single, claim: true };
-    const prefix = CHORDS[key];
+    const prefix = chordFor(key);
     if (!prefix) return NO_MATCH;
     chord = { prefix: key, at: input.time };
     return { action: null, claim: prefix.claimFirstKey };
@@ -173,15 +190,17 @@ export type ShortcutMatcher = ((input: KeyInput) => ShortcutMatch) & {
 };
 
 /**
- * What may follow the first key of a chord, as the hint lists it after a pause.
- * @param prefix The first key, lower case.
+ * What may follow the keys of a chord typed so far, as the hint lists it after a pause.
+ * @param prefix The keys typed so far, lower case, one character each.
  * @param mac Whether the viewer is on macOS.
- * @returns Each second key, as the shortcut list names it, and what it does; empty for a key that starts no chord.
+ * @returns The keys still to type, as the shortcut list names them, and what they do; empty for keys that start no
+ *   chord.
  */
 export function chordHints(prefix: string, mac: boolean): { key: string; action: string }[] {
+  const typed = prefix.split("");
   return shortcutHelp(mac)
-    .filter((row) => row.join === "then" && row.keys[0]?.toLowerCase() === prefix)
-    .map((row) => ({ key: row.keys[1] ?? "", action: row.action }));
+    .filter((row) => row.join === "then" && row.keys.length > typed.length && typed.every((key, index) => row.keys[index]?.toLowerCase() === key))
+    .map((row) => ({ key: row.keys.slice(typed.length).join(" "), action: row.action }));
 }
 
 /** One row of the shortcut list: the keys, pressed one after the other or as alternatives, and what they do. */
@@ -212,7 +231,7 @@ export function shortcutHelp(mac: boolean): ShortcutHelp[] {
     { keys: ["F"], join: null, action: "Go to the next file you haven't marked Viewed" },
     { keys: ["⇧F"], join: null, action: "Mark the file in view as Viewed, and go to the next" },
     { keys: ["V"], join: null, action: "Show or hide the versions view" },
-    { keys: ["H"], join: null, action: "In fun mode: send off a cow that stays on screen, until it would leave anyway" },
+    { keys: ["M", "O", "O"], join: "then", action: "In fun mode: send off a cow that stays on screen, until it would leave anyway" },
     { keys: ["R", "R"], join: "then", action: "Re-request review from everyone whose verdict is on an older version" },
     { keys: ["P", "P"], join: "then", action: "Poke every requested reviewer who hasn't answered yet" },
     ...(mac
