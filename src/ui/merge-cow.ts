@@ -7,7 +7,7 @@ import { DUEL_SHOWS } from "./cow-duel-shows";
 import { FEAT_SHOWS } from "./cow-feat-shows";
 import { HAUL_SHOWS } from "./cow-haul-shows";
 import { PULL_SHOWS } from "./cow-pull-shows";
-import { REVIEW_SHOWS } from "./cow-review-shows";
+import { REVIEW_SHOWS, TREADMILL_DISMISS } from "./cow-review-shows";
 import { SQUABBLE_SHOWS } from "./cow-squabble-shows";
 import { TRICK_SHOWS } from "./cow-tricks";
 
@@ -151,8 +151,8 @@ export class MergeCow {
   private readonly held = new Set<Animation>();
   /** The trick she performed last, which she doesn't repeat. */
   private last: CowTrick | undefined;
-  /** Whether she gave up on the treadmill for this run of checks. */
-  private tired = false;
+  /** Whether she is off the treadmill for this run of checks: she gave up on checks that don't finish, or the viewer sent her off. */
+  private benched = false;
 
   constructor() {
     this.host = document.createElement("flohub-merge-cow");
@@ -162,6 +162,9 @@ export class MergeCow {
     const style = document.createElement("style");
     style.textContent = [STAGE_STYLES, ...Object.values(SHOWS).map((show) => show.css)].join("\n");
     this.shadow.append(style);
+    this.shadow.addEventListener("click", (event) => {
+      if (event.target instanceof Element && event.target.closest(`.${TREADMILL_DISMISS}`)) this.dismissTreadmill();
+    });
     document.addEventListener("visibilitychange", () => {
       this.hold("stage", this.stageTimer);
       this.hold("corner", this.cornerTimer);
@@ -244,6 +247,8 @@ export class MergeCow {
    * @param name The show; one that only the inbox shows plays nothing here.
    */
   replay(name: CowShow): void {
+    // A replay is asked for, so it plays even if she was sent off the treadmill before.
+    this.benched = false;
     const moo = lineFor(name, Math.random());
     if (isConflict(name)) {
       this.show(name, conflictLinesFor(name, Math.random()));
@@ -277,21 +282,32 @@ export class MergeCow {
     const on = this.shadow.querySelector<HTMLElement>(".corner")?.dataset.show;
     if (running) {
       // A check that never reports would keep her running for good; after a while she gives up until the next run.
-      if (on === "treadmill" || this.tired) return;
+      if (on === "treadmill" || this.benched) return;
       this.endCorner();
       this.render("treadmill", [moo]);
       this.cornerTimer = this.run("corner", SHOWS.treadmill.ms, () => {
         if (!reducedMotion()) watched?.("treadmill");
       });
       this.treadmillTimer = setTimeout(() => {
-        this.tired = true;
+        this.benched = true;
         this.fallOff(lineFor("treadmillDone", Math.random()));
       }, TREADMILL_MAX_MS);
       return;
     }
-    this.tired = false;
+    this.benched = false;
     if (on !== "treadmill") return;
     this.fallOff(moo, () => watched?.("treadmillDone"));
+  }
+
+  /**
+   * Takes her off the treadmill at once, without the fall, when the viewer clicks its ×. She stays away until these
+   * checks finish, and comes back for the next run of them or the next pull request. It counts for nothing in the cow
+   * collection.
+   */
+  dismissTreadmill(): void {
+    this.benched = true;
+    this.endCorner();
+    this.clear("corner");
   }
 
   /**
@@ -318,6 +334,7 @@ export class MergeCow {
 
   /** Ends every show, as when the viewer leaves the pull request they came for. */
   stop(): void {
+    this.benched = false;
     this.stageTimer?.cancel();
     this.stageTimer = undefined;
     this.endCorner();
