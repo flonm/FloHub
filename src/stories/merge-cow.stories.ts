@@ -199,7 +199,7 @@ export const BakeFlash: Story = { args: { show: "bake", moment: 0.385 } };
 export const Vet: Story = { args: { show: "vet" } };
 /** Checks recovered after failing: she jumps up, cured. */
 export const Cured: Story = { args: { show: "cured" } };
-/** Checks running: she jogs on a treadmill in the corner, round after round; her × sends her off until the next run. */
+/** Checks running: she jogs on a treadmill in the corner, round after round; hovering her shows an × that sends her off until the next run. */
 export const Treadmill: Story = { args: { show: "treadmill" } };
 /** The checks finished: she falls off the treadmill, worn out. */
 export const TreadmillDone: Story = { args: { show: "treadmillDone" } };
