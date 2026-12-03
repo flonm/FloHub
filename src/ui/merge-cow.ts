@@ -7,7 +7,7 @@ import { DUEL_SHOWS } from "./cow-duel-shows";
 import { FEAT_SHOWS } from "./cow-feat-shows";
 import { HAUL_SHOWS } from "./cow-haul-shows";
 import { PULL_SHOWS } from "./cow-pull-shows";
-import { REVIEW_SHOWS, TREADMILL_DISMISS } from "./cow-review-shows";
+import { REVIEW_SHOWS } from "./cow-review-shows";
 import { SQUABBLE_SHOWS } from "./cow-squabble-shows";
 import { TRICK_SHOWS } from "./cow-tricks";
 
@@ -162,9 +162,6 @@ export class MergeCow {
     const style = document.createElement("style");
     style.textContent = [STAGE_STYLES, ...Object.values(SHOWS).map((show) => show.css)].join("\n");
     this.shadow.append(style);
-    this.shadow.addEventListener("click", (event) => {
-      if (event.target instanceof Element && event.target.closest(`.${TREADMILL_DISMISS}`)) this.dismissTreadmill();
-    });
     document.addEventListener("visibilitychange", () => {
       this.hold("stage", this.stageTimer);
       this.hold("corner", this.cornerTimer);
@@ -300,7 +297,7 @@ export class MergeCow {
   }
 
   /**
-   * Takes her off the treadmill at once, without the fall, when the viewer clicks its ×. She stays away until these
+   * Takes her off the treadmill at once, without the fall, when the viewer presses H. She stays away until these
    * checks finish, and comes back for the next run of them or the next pull request. It counts for nothing in the cow
    * collection.
    */

@@ -11,6 +11,7 @@ type ShortcutAction =
   | { type: "thread"; direction: 1 | -1 }
   | { type: "file"; markViewed: boolean }
   | { type: "versions" }
+  | { type: "hideCow" }
   | { type: "ask"; who: AskTarget }
   | { type: "help" };
 
@@ -71,6 +72,7 @@ const CHORDS: Record<string, { claimFirstKey: boolean; next: Record<string, Shor
 const SINGLE_KEYS: Record<string, ShortcutAction> = {
   v: { type: "versions" },
   f: { type: "file", markViewed: false },
+  h: { type: "hideCow" },
 };
 
 /**
@@ -97,7 +99,7 @@ const NO_MATCH: ShortcutMatch = { action: null, claim: false };
  * turns a pull request into a draft, or a draft ready for review. ] and [ step through the unresolved threads, V shows
  * or hides the versions view, F goes to the next file not marked Viewed and ⇧F marks the one in view first. C then B
  * copies the branch, R then R asks again everyone whose verdict is on an older version, and P then P pokes everyone
- * who hasn't answered. ? shows the list of them all.
+ * who hasn't answered. In fun mode, H sends off a cow that stays on screen. ? shows the list of them all.
  * @param mac Whether the viewer is on macOS.
  * @returns A function that takes each keydown and returns what it completes and whether to claim it.
  */
@@ -210,6 +212,7 @@ export function shortcutHelp(mac: boolean): ShortcutHelp[] {
     { keys: ["F"], join: null, action: "Go to the next file you haven't marked Viewed" },
     { keys: ["⇧F"], join: null, action: "Mark the file in view as Viewed, and go to the next" },
     { keys: ["V"], join: null, action: "Show or hide the versions view" },
+    { keys: ["H"], join: null, action: "In fun mode: send off a cow that stays on screen, until it would leave anyway" },
     { keys: ["R", "R"], join: "then", action: "Re-request review from everyone whose verdict is on an older version" },
     { keys: ["P", "P"], join: "then", action: "Poke every requested reviewer who hasn't answered yet" },
     ...(mac

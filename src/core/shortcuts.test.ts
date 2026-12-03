@@ -153,6 +153,12 @@ describe("createShortcutMatcher", () => {
     expect(run([press("f", 0, { metaKey: true }), press("F", 10, { shiftKey: true, altKey: true })])).toEqual([null, null]);
   });
 
+  test("H sends off the cow that stays on screen, and leaves ⌘H, ⇧H and a text field to the page", () => {
+    expect(run([press("h", 0)])).toEqual([{ type: "hideCow" }]);
+    expect(claims([press("h", 0)])).toEqual([true]);
+    expect(run([press("h", 0, { metaKey: true }), press("H", 10, { shiftKey: true }), press("h", 20, { editable: true })])).toEqual([null, null, null]);
+  });
+
   test("a single key ends an open chord", () => {
     expect(run([press("c", 0), press("v", 10), press("c", 20)])).toEqual([null, { type: "versions" }, null]);
   });

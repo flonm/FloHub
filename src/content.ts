@@ -1030,6 +1030,10 @@ function onKeydown(event: KeyboardEvent): void {
       compareVersions();
       break;
     }
+    case "hideCow": {
+      cow.dismissTreadmill();
+      break;
+    }
     case "ask": {
       void askAll(action.who);
       break;
