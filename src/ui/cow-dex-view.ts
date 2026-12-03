@@ -1,6 +1,7 @@
 import type { CowShow } from "../core/cow";
 import { type CowDex, dexPages, type DexCard, rankOf } from "../core/cow-dex";
 import { el } from "./dom";
+import { followPointer } from "./holo";
 
 /** What the cow collection says about the merge cow's look, by her rank. */
 const RANK_WORDS = {
@@ -41,10 +42,11 @@ export function renderCowDex(dex: CowDex, replay?: (name: CowShow) => void, play
 /**
  * @param card One card of the collection.
  * @param replay Plays its show again, if it offers that.
- * @returns The card: its name and how often the viewer saw it, or a blank one.
+ * @returns The card: its name, how often the viewer saw it and how rare it is, or a blank one. A legendary card, once
+ *   found, shimmers like foil under the pointer.
  */
 function renderCard(card: DexCard, replay?: (name: CowShow) => void): HTMLElement {
-  const item = el("li", { class: "cow-card", "data-found": String(card.count > 0), "data-rare": String(card.rare) });
+  const item = el("li", { class: "cow-card", "data-found": String(card.count > 0), "data-rarity": card.rarity });
   if (card.label === null) {
     item.append(el("pre", { class: "cow-card-art", "aria-hidden": "true" }, " ^__^\n (??)\n (__)"), el("span", { class: "cow-card-name" }, "???"));
     item.setAttribute("aria-label", "Not found yet");
@@ -53,8 +55,9 @@ function renderCard(card: DexCard, replay?: (name: CowShow) => void): HTMLElemen
   item.append(
     el("pre", { class: "cow-card-art", "aria-hidden": "true" }, " ^__^\n (oo)\n (__)"),
     el("span", { class: "cow-card-name" }, card.label),
-    el("span", { class: "cow-card-count" }, `×${card.count}${card.rare ? " · rare" : ""}`),
+    el("span", { class: "cow-card-count" }, `×${card.count}${card.rarity === "common" ? "" : ` · ${card.rarity}`}`),
   );
+  if (card.rarity === "legendary") followPointer(item);
   if (replay) {
     const button = el("button", { type: "button", class: "cow-card-play", "aria-label": `Show ${card.label} again` }, "▶");
     button.addEventListener("click", () => replay(card.name));

@@ -1,13 +1,27 @@
-import { CONFLICT_LINES, type CowShow, type CowTrick, lineFor, pickTrick } from "../core/cow";
+import { type CowShow, type CowTrick, lineFor, pickTrick } from "../core/cow";
+import { type ConflictLines, conflictLinesFor, type CowConflict, type CowHaul, isConflict } from "../core/cow-families";
 import type { CowRank } from "../core/cow-dex";
 import { WatchTimer } from "../core/watch-timer";
 import type { Show } from "./cow-parts";
+import { DUEL_SHOWS } from "./cow-duel-shows";
+import { FEAT_SHOWS } from "./cow-feat-shows";
+import { HAUL_SHOWS } from "./cow-haul-shows";
 import { PULL_SHOWS } from "./cow-pull-shows";
 import { REVIEW_SHOWS } from "./cow-review-shows";
+import { SQUABBLE_SHOWS } from "./cow-squabble-shows";
 import { TRICK_SHOWS } from "./cow-tricks";
 
-/** Every show by its name: each of the merge cow's tricks, and each moment the cows come for on the stage. */
-export const SHOWS = { ...TRICK_SHOWS, ...PULL_SHOWS, ...REVIEW_SHOWS };
+/** The shows of the cows that squabble over a merge conflict, one for each of them. */
+const CONFLICT_SHOWS = { ...SQUABBLE_SHOWS, ...DUEL_SHOWS } satisfies Record<CowConflict, Show<ConflictLines>>;
+
+/** The shows of the cows that haul a huge diff in, one for each of them. */
+const HAUL_FAMILY_SHOWS = { ...HAUL_SHOWS, ...FEAT_SHOWS } satisfies Record<CowHaul, Show>;
+
+/**
+ * Every show by its name: each of the merge cow's tricks, each moment the cows come for on the stage, and each of the
+ * collectible cows that come for a merge conflict or a huge diff.
+ */
+export const SHOWS = { ...TRICK_SHOWS, ...PULL_SHOWS, ...REVIEW_SHOWS, ...CONFLICT_SHOWS, ...HAUL_FAMILY_SHOWS };
 
 /** A show the cows put on. */
 export type ShowName = keyof typeof SHOWS;
@@ -231,8 +245,8 @@ export class MergeCow {
    */
   replay(name: CowShow): void {
     const moo = lineFor(name, Math.random());
-    if (name === "conflict") {
-      this.show("conflict", [...CONFLICT_LINES[0]]);
+    if (isConflict(name)) {
+      this.show(name, conflictLinesFor(name, Math.random()));
       return;
     }
     if (name === "milkBar" || name === "funeral") {

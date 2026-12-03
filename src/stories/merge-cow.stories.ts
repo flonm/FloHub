@@ -1,9 +1,14 @@
 import type { Meta, StoryObj } from "@storybook/html-vite";
-import { CONFLICT_LINES, isTrick, lineFor, MOMENTS, TRICKS } from "../core/cow";
+import { isTrick, lineFor, MOMENTS, TRICKS } from "../core/cow";
+import { conflictLinesFor, CONFLICTS, HAULS, isConflict } from "../core/cow-families";
 import type { CowRank } from "../core/cow-dex";
+import { DUEL_SHOWS } from "../ui/cow-duel-shows";
+import { FEAT_SHOWS } from "../ui/cow-feat-shows";
+import { HAUL_SHOWS } from "../ui/cow-haul-shows";
 import { cowBody } from "../ui/cow-parts";
 import { PULL_SHOWS } from "../ui/cow-pull-shows";
 import { REVIEW_SHOWS } from "../ui/cow-review-shows";
+import { SQUABBLE_SHOWS } from "../ui/cow-squabble-shows";
 import { TRICK_SHOWS } from "../ui/cow-tricks";
 import { el } from "../ui/dom";
 import { MergeCow, type ShowLines, type ShowName, SHOWS } from "../ui/merge-cow";
@@ -26,13 +31,13 @@ const shows = Object.keys(SHOWS) as ShowName[];
 function linesFor<Name extends ShowName>(show: Name, moo: string): ShowLines<Name> {
   const first = (): string => (isTrick(show) ? TRICKS[show].lines[0] : lineFor(show, 0));
   const said = moo || first();
-  const extra: Partial<Record<ShowName, string>> = {
-    conflict: moo ? "No, mine." : CONFLICT_LINES[0][1],
-    milkBar: "3",
-    funeral: "feat/cow-pyramid",
-  };
+  if (isConflict(show)) {
+    const [left, right] = conflictLinesFor(show, 0);
+    return [moo || left, right] as ShowLines<Name>;
+  }
+  const extra: Partial<Record<ShowName, string>> = { milkBar: "3", funeral: "feat/cow-pyramid" };
   const more = extra[show];
-  return (more === undefined ? [said] : [moo || (show === "conflict" ? CONFLICT_LINES[0][0] : said), more]) as ShowLines<Name>;
+  return (more === undefined ? [said] : [said, more]) as ShowLines<Name>;
 }
 
 let stage: MergeCow | undefined;
@@ -74,7 +79,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "In fun mode the cows come over the page: the merge cow performs a random trick when the viewer watches a pull request join the merge queue or get merged, and other cows come for moments: checks failing, running and recovering, verdicts, resolved threads, huge diffs, reverts, stale pull requests, the night shift and more. They perform for everyone, reduced motion or not.",
+          "In fun mode the cows come over the page: the merge cow performs a random trick when the viewer watches a pull request join the merge queue or get merged, and other cows come for moments: checks failing, running and recovering, verdicts, resolved threads, merge conflicts and huge diffs (each a family of collectible cows of four rarities), reverts, stale pull requests, the night shift and more. They perform for everyone, reduced motion or not.",
       },
     },
   },
@@ -88,6 +93,8 @@ const GALLERY: [title: string, note: string, names: ShowName[]][] = [
   ["Merge tricks", "One at random when a pull request joins the merge queue or gets merged.", Object.keys(TRICK_SHOWS) as ShowName[]],
   ["News", "When the viewer watches checks, reviews, threads or the state change.", Object.keys(REVIEW_SHOWS) as ShowName[]],
   ["Arrivals and special merges", "Greeting a pull request on opening it, or a merge at a special time.", Object.keys(PULL_SHOWS) as ShowName[]],
+  ["Merge conflicts", "One at random, by rarity, when a pull request conflicts with its base.", Object.keys({ ...SQUABBLE_SHOWS, ...DUEL_SHOWS }) as ShowName[]],
+  ["Heavy lifting", "One at random, by rarity, on opening a pull request of 2,000 changed lines or more.", Object.keys({ ...HAUL_SHOWS, ...FEAT_SHOWS }) as ShowName[]],
 ];
 
 /**
@@ -215,10 +222,6 @@ export const Stork: Story = { args: { show: "stork" } };
 
 // Moments: what a pull request is when the viewer opens it, and when a merge happens.
 
-/** A pull request with a merge conflict: two cows lock horns. */
-export const Conflict: Story = { args: { show: "conflict" } };
-/** A huge diff: she staggers in under a fridge-sized box. */
-export const Fridge: Story = { args: { show: "fridge" } };
 /** Mostly deletions: the wrecking ball. */
 export const Demolition: Story = { args: { show: "demolition" } };
 /** A one-line pull request: the minimalist in a turtleneck. */
@@ -236,6 +239,76 @@ export const Panic: Story = { args: { show: "panic" } };
 /** The first merge of a morning: she thinks she's a rooster. */
 export const Rooster: Story = { args: { show: "rooster" } };
 
+// A merge conflict: one of these, at random by rarity.
+
+/** Common: two cows lock horns. */
+export const Conflict: Story = { args: { show: "conflict" } };
+/** Common: a tug of war until the rope snaps. */
+export const TugOfWar: Story = { args: { show: "tugOfWar" } };
+/** Common: rock, paper, scissors, and both throw rock, twice. */
+export const RockPaperScissors: Story = { args: { show: "rockPaperScissors" } };
+/** Common: a pillow fight that ends in a cloud of feathers. */
+export const PillowFight: Story = { args: { show: "pillowFight" } };
+/** Common: both bite the last slice, and the cheese stretches until it snaps. */
+export const LastSlice: Story = { args: { show: "lastSlice" } };
+/** Common: a conflict marker volleyed over a net, until both miss. */
+export const Tennis: Story = { args: { show: "tennis" } };
+/** Common: fencing with baguettes, down to the stubs. */
+export const BaguetteDuel: Story = { args: { show: "baguetteDuel" } };
+/** Uncommon: a catwalk, a mirror and the judges' tie. */
+export const BeautyContest: Story = { args: { show: "beautyContest" } };
+/** Uncommon: a dance-off under a disco ball. */
+export const DanceOff: Story = { args: { show: "danceOff" } };
+/** Uncommon: both reach for the same knight. */
+export const Chess: Story = { args: { show: "chess" } };
+/** Uncommon: sumo, both pushed out at once. */
+export const Sumo: Story = { args: { show: "sumo" } };
+/** Rare: high noon, and they draw a banana and a chick. */
+export const Standoff: Story = { args: { show: "standoff" } };
+/** Rare: a joust on hobby horses, ending in a double backflip. */
+export const Joust: Story = { args: { show: "joust" } };
+/** Rare: two beams meet at a crackling ball that bursts into stars. */
+export const WizardDuel: Story = { args: { show: "wizardDuel" } };
+/** Legendary: a glowing paper crown floats down, and they rip it in half. */
+export const PartyHat: Story = { args: { show: "partyHat" } };
+/** Legendary: two giant cows lock horns over a city of code. */
+export const Colossi: Story = { args: { show: "colossi" } };
+
+// A huge diff: one of these, at random by rarity.
+
+/** Common: she staggers in under a fridge-sized box. */
+export const Fridge: Story = { args: { show: "fridge" } };
+/** Common: a barbell with the diff's size on its plates, pressed overhead. */
+export const Deadlift: Story = { args: { show: "deadlift" } };
+/** Common: a saddlebag of files, shedding them as she trots. */
+export const PackMule: Story = { args: { show: "packMule" } };
+/** Common: a forklift with a wobbling pallet, beeping as it backs up. */
+export const Forklift: Story = { args: { show: "forklift" } };
+/** Common: a shopping cart heaped with file boxes on a wobbly wheel. */
+export const BigShop: Story = { args: { show: "bigShop" } };
+/** Common: a barrow of code, load one of many, then load two. */
+export const Wheelbarrow: Story = { args: { show: "wheelbarrow" } };
+/** Common: a swaying tower of file blocks on her back. */
+export const BlockTower: Story = { args: { show: "blockTower" } };
+/** Uncommon: a grand piano lowered on a rope. */
+export const Piano: Story = { args: { show: "piano" } };
+/** Uncommon: a line of tiny cows, each with one file. */
+export const Convoy: Story = { args: { show: "convoy" } };
+/** Uncommon: a crane drops a shipping container on her back. */
+export const Crane: Story = { args: { show: "crane" } };
+/** Uncommon: she pulls a freight train of commits. */
+export const Strongman: Story = { args: { show: "strongman" } };
+/** Rare: a globe of code on her back, between marble columns. */
+export const Atlas: Story = { args: { show: "atlas" } };
+/** Rare: a boulder up a hill, and back down over her. */
+export const Uphill: Story = { args: { show: "uphill" } };
+/** Rare: a treasure chest of gold, spilling coins. */
+export const Hoard: Story = { args: { show: "hoard" } };
+/** Legendary: a cow butler brings planks from the sawmill, twice, in puffs of smoke. */
+export const Butler: Story = { args: { show: "butler" } };
+/** Legendary: a rocket under a heap of crates, counted down and launched. */
+export const Liftoff: Story = { args: { show: "liftoff" } };
+
 // Her look and her words.
 
 /** After 100 merges she wears a gold bell. */
@@ -248,8 +321,8 @@ export const Moment: Story = { args: { moment: 0.5 } };
 export const LongestMoo: Story = {
   args: {
     moment: 0.5,
-    moo: [...Object.values(TRICKS), ...Object.values(MOMENTS)]
-      .flatMap((entry): readonly string[] => entry.lines)
+    moo: [...Object.values(TRICKS), ...Object.values(MOMENTS), ...Object.values(HAULS), ...Object.values(CONFLICTS).map((entry) => entry.pairs.flat())]
+      .flatMap((entry): readonly string[] => ("lines" in entry ? entry.lines : entry))
       .toSorted((a, b) => b.length - a.length)[0],
   },
 };

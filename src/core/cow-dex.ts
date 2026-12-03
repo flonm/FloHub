@@ -1,4 +1,5 @@
-import { type CowShow, isMoment, isRare, isTrick, MOMENT_NAMES, showLabel, TRICK_NAMES } from "./cow";
+import { type CowShow, isShow, MOMENT_NAMES, rarityOf, showLabel, TRICK_NAMES } from "./cow";
+import { CONFLICT_NAMES, HAUL_NAMES, type Rarity } from "./cow-families";
 
 /** The cow collection, in sync storage. */
 export const DEX_KEY = "cowDex";
@@ -28,7 +29,7 @@ export function dexFrom(stored: unknown): CowDex {
   const seen: CowDex["seen"] = {};
   const storedSeen = typeof record.seen === "object" && record.seen !== null ? (record.seen as Record<string, unknown>) : {};
   for (const [name, count] of Object.entries(storedSeen)) {
-    if ((isTrick(name) || isMoment(name)) && typeof count === "number" && count > 0) seen[name] = Math.floor(count);
+    if (isShow(name) && typeof count === "number" && count > 0) seen[name] = Math.floor(count);
   }
   const merges = typeof record.merges === "number" && record.merges > 0 ? Math.floor(record.merges) : 0;
   return { seen, merges };
@@ -86,11 +87,11 @@ export interface DexCard {
   /** Its name, or null while the viewer hasn't found it. */
   label: string | null;
   count: number;
-  /** Whether it is rare, which makes its card shine once found. */
-  rare: boolean;
+  /** How hard it is to find. Once found, a rare card shines, and a legendary one shimmers like foil under the pointer. */
+  rarity: Rarity;
 }
 
-/** One page of the collection: the merge tricks, or the moments. */
+/** One page of the collection: the merge tricks, the moments, or one family of collectible cows. */
 export interface DexPage {
   title: string;
   cards: DexCard[];
@@ -105,11 +106,11 @@ export interface DexPage {
 export function dexPages(dex: CowDex): DexPage[] {
   const card = (name: CowShow): DexCard => {
     const count = dex.seen[name] ?? 0;
-    return { name, label: count > 0 ? showLabel(name) : null, count, rare: isRare(name) };
+    return { name, label: count > 0 ? showLabel(name) : null, count, rarity: rarityOf(name) };
   };
   const page = (title: string, names: readonly CowShow[]): DexPage => {
     const cards = names.map((name) => card(name));
     return { title, cards, found: cards.filter((entry) => entry.count > 0).length };
   };
-  return [page("Merge tricks", TRICK_NAMES), page("Moments", MOMENT_NAMES)];
+  return [page("Merge tricks", TRICK_NAMES), page("Moments", MOMENT_NAMES), page("Merge conflicts", CONFLICT_NAMES), page("Heavy lifting", HAUL_NAMES)];
 }

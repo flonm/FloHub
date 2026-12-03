@@ -25,7 +25,8 @@ import { nameList, pokeMessage, rangeFileStats, type StandingVerdict, staleRevie
 import { interdiff } from "./core/interdiff";
 import { deriveStack } from "./core/stack";
 import { Toast } from "./ui/toast";
-import { conflictLinesFor, type CowMoment, type CowShow, KONAMI, konamiStep, lineFor } from "./core/cow";
+import { type CowMoment, type CowShow, KONAMI, konamiStep, lineFor } from "./core/cow";
+import { conflictLinesFor, type CowConflict, type CowHaul, pickConflict, pickHaul } from "./core/cow-families";
 import { aheadInQueue, arrivalMoment, carryFacts, conflictDue, type CowFacts, cowFactsOf, cowNews, countNits, dayOf, greetingFor, mergeMoment, NEWS_MOMENTS } from "./core/cow-cues";
 import { DEX_KEY, dexFrom, rankOf, readDex, recordShow } from "./core/cow-dex";
 import { FUN_KEY, funFrom, readFun } from "./core/fun";
@@ -121,6 +122,9 @@ let lastPull: { key: string; facts: CowFacts } | null = null;
 let cowGreeted = false;
 /** Whether two cows locked horns over the merge conflict of the pull request on screen since the viewer opened it. */
 let conflictShown = false;
+/** The conflict cow and the haul cow that came last, which don't come twice in a row. */
+let lastConflict: CowConflict | undefined;
+let lastHaul: CowHaul | undefined;
 /** The pull request as GitHub last said, fresh, never from the cache: the cows only come for what GitHub just said. */
 let freshPull: { key: string; overview: Overview } | null = null;
 /** The night the night-shift cow last came, and the day the viewer last watched a merge, kept in local storage. */
@@ -427,8 +431,8 @@ function render(): void {
 }
 
 /**
- * Brings the cows, in fun mode. One greets a pull request the viewer opens, for what it is: a merge conflict, a revert,
- * a huge diff and so on, or the night-shift cow past bedtime. Then they come for news the viewer watches happen: the
+ * Brings the cows, in fun mode. One greets a pull request the viewer opens, for what it is: a merge conflict or a huge
+ * diff, each with one of a family of collectible cows, a revert and so on, or the night-shift cow past bedtime. Then they come for news the viewer watches happen: the
  * merge cow performs a trick when it joins the merge queue or gets merged, and other cows come when its checks fail
  * or recover, a reviewer approves or requests changes, its threads are all resolved, it leaves draft or gets closed.
  * While its checks run, a cow jogs on a treadmill in the corner. Only what GitHub just said counts: a cached overview
@@ -462,7 +466,7 @@ function moo(): void {
     return;
   }
   if (conflict) {
-    act("conflict", conflictLinesFor(Math.random()));
+    squabble();
     return;
   }
   const news = cowNews(previous, facts);
@@ -494,6 +498,20 @@ function moo(): void {
   }
 }
 
+/** Sends one of the cows that squabble over a merge conflict, picked at random by how rare each is. */
+function squabble(): void {
+  const name = pickConflict(lastConflict, Math.random());
+  lastConflict = name;
+  act(name, conflictLinesFor(name, Math.random()));
+}
+
+/** Sends one of the cows that haul a huge diff in, picked at random by how rare each is. */
+function haul(): void {
+  const name = pickHaul(lastHaul, Math.random());
+  lastHaul = name;
+  act(name, [lineFor(name, Math.random())]);
+}
+
 /** @param facts Where the pull request stands, in the merge queue. Sends the cows that queue at the milk bar. */
 function queueCows(facts: CowFacts): void {
   act("milkBar", [lineFor("milkBar", Math.random()), String(aheadInQueue(facts.queuePosition))]);
@@ -505,7 +523,7 @@ function say(moment: OneLineShow, watched?: () => void): void {
 }
 
 /** A moment on the stage whose show takes only what its cow says. */
-type OneLineShow = Exclude<CowMoment, "conflict" | "funeral" | "milkBar" | "hammock" | "mailPile" | "treadmill" | "treadmillDone">;
+type OneLineShow = Exclude<CowMoment, "funeral" | "milkBar" | "hammock" | "mailPile" | "treadmill" | "treadmillDone">;
 
 /** Sends the one cow that greets a pull request the viewer just opened, if it calls for one. */
 function greetPull(raw: NonNullable<NonNullable<Overview["repository"]>["pullRequest"]>, facts: CowFacts): void {
@@ -523,10 +541,32 @@ function greetPull(raw: NonNullable<NonNullable<Overview["repository"]>["pullReq
     now.getTime(),
   );
   const { show, night } = greetingFor(moment, now, cowDays.night);
-  if (show === "conflict") act("conflict", conflictLinesFor(Math.random()));
-  else if (show === "milkBar") queueCows(facts);
-  // The night shift comes once a night: a viewer who didn't see her to the end gets her again.
-  else if (show) say(show, night ? () => saveCowDays({ ...cowDays, night }) : undefined);
+  switch (show) {
+    case null: {
+      break;
+    }
+    case "conflict": {
+      squabble();
+      break;
+    }
+    case "fridge": {
+      haul();
+      break;
+    }
+    case "milkBar": {
+      queueCows(facts);
+      break;
+    }
+    case "nightShift":
+    case "timeMachine":
+    case "demolition":
+    case "minimalist":
+    case "cobweb":
+    case "salon": {
+      // The night shift comes once a night: a viewer who didn't see her to the end gets her again.
+      say(show, night ? () => saveCowDays({ ...cowDays, night }) : undefined);
+    }
+  }
 }
 
 /**

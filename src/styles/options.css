@@ -378,8 +378,13 @@ kbd {
   background: var(--flo-neutral-bg);
   color: var(--flo-fg);
 }
-/* A rare card, once found, shines like a holographic trading card. */
-.cow-card[data-found="true"][data-rare="true"] {
+/* An uncommon card, once found, has a coloured edge. */
+.cow-card[data-found="true"][data-rarity="uncommon"] {
+  border-color: var(--flo-accent-border);
+  box-shadow: inset 0 0 0 1px var(--flo-accent-border);
+}
+/* A rare card, once found, shines. */
+.cow-card[data-found="true"][data-rarity="rare"] {
   border-color: var(--flo-done);
   background:
     linear-gradient(115deg, transparent 20%, rgba(255, 255, 255, 0.3) 40%, transparent 60%) 0 0 / 250% 100%,
@@ -388,13 +393,88 @@ kbd {
   animation: cow-card-shine 3s linear infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  .cow-card[data-found="true"][data-rare="true"] {
+  .cow-card[data-found="true"][data-rarity="rare"] {
     animation: none;
   }
 }
 @keyframes cow-card-shine {
   from { background-position: 100% 0, 0 0; }
   to { background-position: -150% 0, 0 0; }
+}
+/*
+ * A legendary card, once found, is foil, like a holographic trading card. At rest it has a gold edge. Under the
+ * pointer it tilts towards it, a rainbow sheen with fine foil lines slides behind its words, and a glare with a little
+ * glitter follows the pointer over it. holo.ts sets where the pointer is, as --holo-x and --holo-y, the tilt, and
+ * --holo-reach, which brightens the foil towards the corners.
+ */
+.cow-card[data-found="true"][data-rarity="legendary"] {
+  isolation: isolate;
+  overflow: hidden;
+  border-color: var(--flo-attention);
+  background: linear-gradient(160deg, var(--flo-attention-bg), var(--flo-bg) 45%, var(--flo-done-bg));
+  box-shadow: inset 0 0 0 1px var(--flo-attention-border);
+  transform: perspective(480px) rotateX(var(--holo-tilt-x, 0deg)) rotateY(var(--holo-tilt-y, 0deg));
+  transition: transform 450ms ease-out, box-shadow 450ms ease-out;
+}
+.cow-card[data-found="true"][data-rarity="legendary"][data-holo="on"] {
+  z-index: 1;
+  box-shadow: inset 0 0 0 1px var(--flo-attention-border), 0 10px 24px rgba(31, 35, 40, 0.22);
+  transition: transform 90ms linear, box-shadow 450ms ease-out;
+}
+.cow-card[data-found="true"][data-rarity="legendary"]::before,
+.cow-card[data-found="true"][data-rarity="legendary"]::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 450ms ease-out;
+}
+/* The sheen: rainbow bands under fine diagonal foil lines, behind the card's words, sliding as the pointer moves. */
+.cow-card[data-found="true"][data-rarity="legendary"]::before {
+  z-index: -1;
+  background:
+    repeating-linear-gradient(55deg, transparent 0 5px, rgba(255, 255, 255, 0.28) 5px 6px),
+    repeating-linear-gradient(
+      115deg,
+      hsl(350deg 90% 66%) 0%,
+      hsl(40deg 95% 60%) 5%,
+      hsl(110deg 75% 58%) 10%,
+      hsl(185deg 85% 55%) 15%,
+      hsl(250deg 85% 68%) 20%,
+      hsl(310deg 85% 66%) 25%,
+      hsl(350deg 90% 66%) 30%
+    );
+  background-position: 0 0, var(--holo-x) var(--holo-y);
+  background-size: 100% 100%, 320% 320%;
+}
+/* The glare and the glitter: a bright spot under the pointer, and specks that drift the other way. */
+.cow-card[data-found="true"][data-rarity="legendary"]::after {
+  z-index: 2;
+  background:
+    radial-gradient(circle at var(--holo-x) var(--holo-y), rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0.3) 22%, transparent 55%),
+    radial-gradient(circle, rgba(255, 255, 255, 0.95) 0 0.6px, transparent 1.2px) calc(100% - var(--holo-x)) calc(100% - var(--holo-y)) / 9px 11px,
+    radial-gradient(circle, rgba(255, 255, 255, 0.7) 0 0.5px, transparent 1px) var(--holo-y) var(--holo-x) / 14px 7px;
+  mix-blend-mode: soft-light;
+}
+.cow-card[data-found="true"][data-rarity="legendary"][data-holo="on"]::before {
+  opacity: calc(0.25 + var(--holo-reach) * 0.3);
+}
+/* A soft halo in the card's own colour keeps its words readable on the foil, in either theme. */
+.cow-card[data-found="true"][data-rarity="legendary"][data-holo="on"] :is(.cow-card-art, .cow-card-name, .cow-card-count, .cow-card-play) {
+  text-shadow: 0 0 3px var(--flo-bg), 0 0 6px var(--flo-bg);
+}
+.cow-card[data-found="true"][data-rarity="legendary"][data-holo="on"] :is(.cow-card-count, .cow-card-play) {
+  color: var(--flo-fg);
+}
+.cow-card[data-found="true"][data-rarity="legendary"][data-holo="on"]::after {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cow-card[data-found="true"][data-rarity="legendary"] {
+    transform: none;
+  }
 }
 /* The merge cow takes GitHub's colours on GitHub; here she takes the page's. */
 flohub-merge-cow {

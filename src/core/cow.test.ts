@@ -1,10 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import {
-  CONFLICT_LINES,
-  conflictLinesFor,
   type CowTrick,
   isMoment,
-  isRare,
+  isShow,
   isTrick,
   KONAMI,
   konamiStep,
@@ -12,10 +10,12 @@ import {
   MOMENT_NAMES,
   MOMENTS,
   pickTrick,
+  rarityOf,
   showLabel,
   TRICK_NAMES,
   TRICKS,
 } from "./cow";
+import { CONFLICT_NAMES, HAUL_NAMES } from "./cow-families";
 
 const tricks = TRICK_NAMES;
 
@@ -54,8 +54,25 @@ describe("the merge cow", () => {
     expect(tricks).toContain(pickTrick("walk", -1));
   });
 
-  test("only the tricks that come less often are rare, and shine in the collection", () => {
-    expect([...tricks, ...MOMENT_NAMES].filter((name) => isRare(name))).toEqual(["abduction", "bull", "bake"]);
+  test("only the tricks that come less often are rare, and shine in the collection; moments are all common", () => {
+    expect([...tricks, ...MOMENT_NAMES].filter((name) => rarityOf(name) !== "common")).toEqual(["abduction", "bull", "bake"]);
+    expect(rarityOf("abduction")).toBe("rare");
+  });
+
+  test("conflict and haul cows keep their own rarity, label and lines", () => {
+    expect(rarityOf("partyHat")).toBe("legendary");
+    expect(rarityOf("deadlift")).toBe("common");
+    expect(showLabel("butler")).toBe("The butler");
+    expect(showLabel("conflict")).toBe("Locked horns");
+    expect(lineFor("conflict", 0)).toBe("Mine.");
+    expect(lineFor("fridge", 0)).toBe("Small PR, they said.");
+  });
+
+  test("every show has a name of its own, so the collection counts each apart", () => {
+    const names = [...tricks, ...MOMENT_NAMES, ...CONFLICT_NAMES, ...HAUL_NAMES];
+    expect(new Set(names).size).toBe(names.length);
+    expect(names.filter((name) => !isShow(name))).toEqual([]);
+    expect(isShow("toString")).toBe(false);
   });
 
   test("tricks and moments have different names, so the collection counts each apart", () => {
@@ -71,11 +88,6 @@ describe("the merge cow", () => {
   test("a show's label in the collection is its trick's or its moment's", () => {
     expect(showLabel("abduction")).toBe("UFO abduction");
     expect(showLabel("vet")).toBe("The vet");
-  });
-
-  test("the roll picks what the two conflict cows say, as a pair", () => {
-    expect(conflictLinesFor(0)).toEqual(CONFLICT_LINES[0]);
-    expect(conflictLinesFor(0.999)).toEqual(CONFLICT_LINES.at(-1)!);
   });
 });
 

@@ -2,7 +2,7 @@ import { el } from "./dom";
 
 /**
  * A show a cow puts on: what it puts on the stage, its keyframes, and how long it lasts. Its lines are what the cows in
- * it say: one for most, more where a show takes more, like the left cow's and the right one's for the conflict.
+ * it say: one for most, more where a show takes more, like the left cow's and the right one's when two squabble over a merge conflict.
  */
 export interface Show<Lines extends string[] = [moo: string]> {
   /**
@@ -76,4 +76,26 @@ export function bubble(moo: string): HTMLElement {
 /** @param text ASCII art. @param className Its class, if any. @returns The art, as a prop on the stage. */
 export function art(text: string, className?: string): HTMLElement {
   return el("pre", className ? { class: className } : {}, text);
+}
+
+/** The sans-serif font GitHub uses, for signs. */
+export const SANS = `var(--fontStack-sansSerif, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif)`;
+
+/**
+ * @param className The prop's class, which places it on her.
+ * @param text What it shows, if anything.
+ * @returns A prop she wears or holds, placed over her by its class inside her `.body`.
+ */
+export function prop(className: string, text?: string): HTMLElement {
+  return el("span", { class: className }, text);
+}
+
+/**
+ * @param parts Props to add to her.
+ * @returns The cow with the props on her, placed by their own classes, so they move with every pose.
+ */
+export function cowWith(...parts: HTMLElement[]): HTMLElement {
+  const body = cowBody();
+  body.append(...parts);
+  return body;
 }

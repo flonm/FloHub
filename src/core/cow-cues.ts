@@ -141,8 +141,11 @@ export function cowNews(previous: CowFacts | undefined, next: CowFacts | undefin
   return news.find(([, happened]) => happened)?.[0] ?? null;
 }
 
-/** A moment that greets a pull request on arrival. */
-export type ArrivalMoment = Extract<CowMoment, "conflict" | "timeMachine" | "demolition" | "fridge" | "minimalist" | "cobweb" | "salon" | "milkBar">;
+/**
+ * A moment that greets a pull request on arrival. A merge conflict brings one of the conflict cows, and a huge diff one
+ * of the haul cows, by the names of the first of each.
+ */
+export type ArrivalMoment = "conflict" | "fridge" | Extract<CowMoment, "timeMachine" | "demolition" | "minimalist" | "cobweb" | "salon" | "milkBar">;
 
 /**
  * @param facts Where the pull request stands.
@@ -183,7 +186,7 @@ export function aheadInQueue(position: number | null): number {
   return Math.max(0, (position ?? 1) - 1);
 }
 
-/** How many lines changed make a pull request huge: the cow carries it in like a fridge. */
+/** How many lines changed make a pull request huge, for one of the cows that haul something heavy in. */
 const HUGE_LINES = 2000;
 
 /** How many lines a pull request deletes, at the least, for the demolition cow. */
