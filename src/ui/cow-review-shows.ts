@@ -200,15 +200,46 @@ const TREADMILL_CSS = `
 .treadmill-belt { display: inline-block; width: 20ch; overflow: hidden; vertical-align: bottom; }
 .treadmill-tread { display: inline-block; animation: treadmill-belt 240ms linear infinite; }
 @keyframes treadmill-belt { from { translate: 0 0; } to { translate: -2ch 0; } }
+/* Only the × catches clicks: the rest of her lets them through to the page under her. */
+.treadmill-dismiss {
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--borderColor-default, #d1d9e0);
+  border-radius: 50%;
+  background: var(--bgColor-default, #ffffff);
+  color: var(--fgColor-muted, #59636e);
+  font: 16px/1 var(--fontStack-sansSerif, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif);
+  box-shadow: var(--shadow-floating-small, 0 1px 3px rgba(31, 35, 40, 0.12));
+  cursor: pointer;
+  pointer-events: auto;
+  opacity: 0.6;
+}
+.treadmill-dismiss:hover { opacity: 1; color: var(--fgColor-default, #1f2328); }
 `;
 
-/** @param moo What she says. @returns Her on the treadmill in the corner, a drop of sweat flying off her. */
+/** The class of the × on the treadmill, which sends her off until the next run of checks. */
+export const TREADMILL_DISMISS = "treadmill-dismiss";
+
+/**
+ * @param moo What she says.
+ * @returns Her on the treadmill in the corner, a drop of sweat flying off her, with an × to send her off while she runs.
+ */
 function treadmillRig(moo: string, running: boolean, className: string): HTMLElement {
   const runner = el("div", { class: "treadmill-runner" });
   runner.append(cowWith(prop("treadmill-sweat", "💦")), treadmillMachine(running));
   const stand = el("div", { class: "treadmill-stand" });
   stand.append(runner, art(TREADMILL_RAIL, "treadmill-rail"));
-  return actor(`treadmill-rig ${className}`, bubble(moo), stand);
+  const rig = actor(`treadmill-rig ${className}`, bubble(moo), stand);
+  if (running) {
+    // The stage is hidden from assistive tech, so the × stays out of the tab order too: it is for the mouse only.
+    const title = "Send her off until the next run of checks";
+    rig.append(el("button", { type: "button", class: TREADMILL_DISMISS, title, tabindex: "-1" }, "×"));
+  }
+  return rig;
 }
 
 /** The checks are running: small in the bottom-left corner, she jogs on a treadmill, round after round, and sweats. */
