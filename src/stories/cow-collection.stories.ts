@@ -4,6 +4,9 @@ import { APPROVAL_NAMES, CONFLICT_NAMES, HAUL_NAMES } from "../core/cow-families
 import { BEARD_MERGES, BELL_MERGES, type CowDex } from "../core/cow-dex";
 import { renderCowDex } from "../ui/cow-dex-view";
 import { renderHungryCow, renderSunny } from "../ui/inbox-cows";
+import { buy } from "../core/milk";
+import { toggle, type Wardrobe } from "../core/wardrobe";
+import { renderShop } from "../ui/shop-view";
 import { MergeCow, playsOnStage } from "../ui/merge-cow";
 import { inOptions, inPopup } from "./shadow";
 
@@ -83,3 +86,54 @@ export const OneReview: Story = { render: () => inPopup(renderHungryCow(1)) };
 
 /** While none of the viewer's own pull requests has failing checks, the sun shines over the inbox. */
 export const Sunny: Story = { render: () => inPopup(renderSunny()) };
+
+/**
+ * @param dex The collection, which earns the milk.
+ * @param start Her wardrobe to begin with.
+ * @returns The milk shop as the options page draws it, its buttons working on a wardrobe kept in the story, trying on
+ *   and buying walking her across.
+ */
+function shop(dex: CowDex, start: Wardrobe): HTMLElement {
+  const cow = new MergeCow();
+  let wardrobe = start;
+  const box = document.createElement("div");
+  const draw = (): void => {
+    cow.setOutfit(wardrobe.wearing);
+    box.replaceChildren(
+      renderShop(dex, wardrobe, {
+        buy: (item) => {
+          wardrobe = buy(item, dex, wardrobe);
+          draw();
+          cow.replay("walk");
+        },
+        wear: (item) => {
+          wardrobe = { ...wardrobe, wearing: toggle(wardrobe.wearing, item) };
+          draw();
+        },
+        tryOn: (outfit) => {
+          cow.setOutfit(outfit);
+          cow.replay("walk");
+        },
+      }),
+    );
+  };
+  draw();
+  return inOptions(box);
+}
+
+/** A fresh install: no milk yet, everything to earn. */
+export const ShopNothingYet: Story = { render: () => shop({ seen: {}, merges: 0 }, { owned: [], wearing: {}, spent: 0 }) };
+
+/** Some months in: the bow bought and worn, the cap within reach, the top hat waiting for the gold bell. */
+export const ShopSomeMilk: Story = {
+  render: () => shop({ seen: { walk: 9, vet: 3, abduction: 1 }, merges: 90 }, { owned: ["bow"], wearing: { neck: "bow" }, spent: 100 }),
+};
+
+/** Years in, a mythic cow found: the crown within reach, a wardrobe to pick from. */
+export const ShopYearsIn: Story = {
+  render: () =>
+    shop(
+      { seen: { walk: 60, abduction: 2, partyHat: 1, wedding: 1 }, merges: 900 },
+      { owned: ["bow", "scarf", "cap", "shades", "topHat"], wearing: { head: "topHat", eyes: "shades", neck: "scarf" }, spent: 1550 },
+    ),
+};
