@@ -7,6 +7,7 @@ import { renderShortcutList } from "./ui/shortcut-list";
 import { assignEntry, knownEntries, loadProfiles, PROFILES_KEY, type Profiles, saveProfiles } from "./core/profiles";
 import { type ProfileActions, renderProfileEditor } from "./ui/profile-view";
 import { FUN_KEY, funFrom, readFun, writeFun } from "./core/fun";
+import { lookOf } from "./core/cow";
 import { DEX_KEY, dexFrom, rankOf, readDex } from "./core/cow-dex";
 import { renderCowDex } from "./ui/cow-dex-view";
 import { MergeCow, playsOnStage } from "./ui/merge-cow";
@@ -86,7 +87,17 @@ if (dexBox) {
   const cow = new MergeCow();
   const draw = (dex: ReturnType<typeof dexFrom>): void => {
     cow.setRank(rankOf(dex.merges));
-    dexBox.replaceChildren(renderCowDex(dex, (name) => cow.replay(name), playsOnStage));
+    dexBox.replaceChildren(
+      renderCowDex(
+        dex,
+        (name) => {
+          // A replay dresses for the date like any show, the page may have been open since yesterday.
+          cow.setLook(lookOf(new Date()));
+          cow.replay(name);
+        },
+        playsOnStage,
+      ),
+    );
   };
   void readDex().then(draw);
   chrome.storage.onChanged.addListener((changes, area) => {

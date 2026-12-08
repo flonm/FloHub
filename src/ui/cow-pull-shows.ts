@@ -649,7 +649,7 @@ const newYear: Show = {
   border-right: 0.7em solid transparent;
   border-bottom: 1.6em solid var(--fgColor-done, #8250df);
 }
-.newYear-burst { position: absolute; width: 4px; height: 4px; border-radius: 50%; box-shadow: ${SPARKS}; opacity: 0; animation: newYear-burst 2.4s ease-out 3 both; }
+.newYear-burst { position: absolute; width: 4px; height: 4px; border-radius: 50%; box-shadow: ${SPARKS}; opacity: 0; animation: newYear-burst 2.2s ease-out 3 both; }
 .newYear-b1 { left: 22vw; top: 22vh; --spark: var(--fgColor-danger, #d1242f); }
 .newYear-b2 { left: 62vw; top: 14vh; --spark: var(--fgColor-attention, #9a6700); animation-delay: 700ms; }
 .newYear-b3 { left: 80vw; top: 32vh; --spark: var(--fgColor-done, #8250df); animation-delay: 1400ms; }
