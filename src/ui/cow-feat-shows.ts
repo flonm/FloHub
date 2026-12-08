@@ -1,12 +1,10 @@
 import { el } from "./dom";
-import { actor, art, bubble, cowBody, cowHead, cowWith, prop, SANS, type Show } from "./cow-parts";
+import { actor, art, bubble, cowBody, cowHead, cowWith, MONO, prop, SANS, type Show } from "./cow-parts";
 
 /**
  * The cows that haul a huge diff in by a feat of strength or wonder, the legendary ones among them.
  */
 
-/** The monospace font GitHub uses, for labels that read like code. */
-const MONO = "var(--fontStack-monospace, ui-monospace, SFMono-Regular, Menlo, monospace)";
 
 /** The files the little cows of the convoy carry, one each, the last one the heaviest. */
 const CONVOY_FILES = ["index.ts", "api.ts", "README.md", "schema.sql", "app.css", "utils.ts", "main.go", "Dockerfile", "ci.yml"];

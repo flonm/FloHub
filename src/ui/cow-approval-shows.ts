@@ -1,13 +1,10 @@
-import { el } from "./dom";
-import { actor, bubble, cowBody, cowHead, cowWith, prop, SANS, type Show, svg } from "./cow-parts";
+import { el, svg } from "./dom";
+import { actor, bubble, cowBody, cowHead, cowWith, MONO, noise, prop, SANS, type Show } from "./cow-parts";
 
 /**
  * The shows of the cows that celebrate an approval, one of them picked at random by its rarity each time a reviewer
  * approves the pull request. The mythic one, the Milky Way, lives in its own module.
  */
-
-/** The monospace font GitHub uses. */
-const MONO = "var(--fontStack-monospace, ui-monospace, SFMono-Regular, Menlo, monospace)";
 
 /** GitHub's colours for text, muted text, the page and its borders, with their light defaults. */
 const FG = "var(--fgColor-default, #1f2328)";
@@ -32,42 +29,6 @@ ${selector} {
 ${selector}::before, ${selector}::after { content: ""; position: absolute; top: 0; bottom: 0; left: 26%; width: 5px; background: #8a5a1a; }
 ${selector}::after { left: auto; right: 26%; }
 ${selector} > * { position: relative; z-index: 1; }`;
-}
-
-/** @param body A cow, as {@link cowBody} draws her. @param glyph Her eyes, shut. @returns Her, her shut eyes drawn so. */
-function shutEyes(body: HTMLElement, glyph: string): HTMLElement {
-  const shut = body.querySelector(".shut");
-  if (shut) shut.textContent = glyph;
-  return body;
-}
-
-/**
- * @param body A cow, as {@link cowBody} draws her.
- * @param jaw What to draw in place of her muzzle, the (__) under her eyes.
- * @returns Her, with it, so a show can move her muzzle on its own.
- */
-function withJaw(body: HTMLElement, jaw: HTMLElement): HTMLElement {
-  const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
-  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    const text = node as Text;
-    const at = text.data.indexOf("(__)");
-    if (at === -1) continue;
-    const rest = text.splitText(at);
-    rest.data = rest.data.slice("(__)".length);
-    rest.before(jaw);
-    break;
-  }
-  return body;
-}
-
-/**
- * @param index Which of many things.
- * @param salt Which of its numbers.
- * @returns A number in [0, 1) that looks random but is the same every time, so a show looks the same every time.
- */
-function scatter(index: number, salt: number): number {
-  const x = Math.sin(index * 12.9898 + salt * 78.233) * 43_758.5453;
-  return x - Math.floor(x);
 }
 
 /**
@@ -334,7 +295,7 @@ const cud: Show = {
   build: (moo) => {
     const jaw = el("span", { class: "cud-jaw" }, "(__)");
     jaw.append(el("i", { class: "cud-grass" }), el("i", { class: "cud-grass" }));
-    const body = withJaw(shutEyes(cowBody(), "^^"), jaw);
+    const body = cowBody({ shut: "^^", muzzle: jaw });
     body.append(...[0.26, 0.42, 0.58].map((at) => el("span", { class: "cud-heart", style: `--at: ${at}` }, "♥")));
     return [actor("cud", bubble(moo), body)];
   },
@@ -345,10 +306,10 @@ const STRAW_COLOURS = ["#c98a1a", "#f3d784", "#e3b94f"] as const;
 
 /** The straw a burst bale throws: where each piece flies, how far it spins, and its colour. */
 const STRAW = Array.from({ length: 32 }, (_, index) => {
-  const angle = -Math.PI * (0.08 + 0.84 * scatter(index, 1));
-  const reach = 70 + scatter(index, 2) * 120;
+  const angle = -Math.PI * (0.08 + 0.84 * noise(index * 3 + 1));
+  const reach = 70 + noise(index * 3 + 2) * 120;
   const colour = STRAW_COLOURS[index % 5 === 0 ? 0 : (index % 3 === 0 ? 1 : 2)];
-  return `--x: ${Math.round(Math.cos(angle) * reach)}px; --y: ${Math.round(Math.sin(angle) * reach)}px; --r: ${Math.round(scatter(index, 3) * 720 - 360)}deg; --c: ${colour}`;
+  return `--x: ${Math.round(Math.cos(angle) * reach)}px; --y: ${Math.round(Math.sin(angle) * reach)}px; --r: ${Math.round(noise(index * 3 + 3) * 720 - 360)}deg; --c: ${colour}`;
 });
 
 /** Hay confetti: she charges a hay bale and headbutts it, and it bursts into straw that rains down. A little dizzy, she says her line. */
@@ -703,8 +664,8 @@ const udderApplause: Show = {
   background: repeating-linear-gradient(90deg, #9e1b14 0 8px, #c4291f 8px 16px);
   animation: udderApplause-fade var(--show) both;
 }
-.udderApplause-curtain:first-child { left: calc(50vw - 246px); }
-.udderApplause-curtain + .udderApplause-curtain { left: calc(50vw + 200px); }
+.udderApplause-left { left: calc(50vw - 246px); }
+.udderApplause-right { left: calc(50vw + 200px); }
 .udderApplause { bottom: 68px; animation: udderApplause var(--show) both; }
 .udderApplause .body { transform-origin: 50% 100%; animation: udderApplause-bow var(--show) both; }
 .udderApplause .moo { animation: udderApplause-moo var(--show) step-end both; }
@@ -745,8 +706,8 @@ const udderApplause: Show = {
       crowd.append(fan);
     }
     return [
-      actor("udderApplause-curtain"),
-      actor("udderApplause-curtain"),
+      actor("udderApplause-curtain udderApplause-left"),
+      actor("udderApplause-curtain udderApplause-right"),
       actor("udderApplause-boards"),
       actor("udderApplause", bubble(moo), cowBody()),
       actor("udderApplause-rose", el("span", {}, "🌹")),
@@ -811,7 +772,7 @@ const firstSteps: Show = {
 @keyframes firstSteps-moo { 0% { opacity: 0; } 48% { opacity: 1; } 84% { opacity: 0; } }
 `,
   build: (moo) => {
-    const mother = shutEyes(cowBody(), "TT");
+    const mother = cowBody({ shut: "TT" });
     mother.append(...[0.48, 0.56, 0.64, 0.72].map((at) => el("span", { class: "firstSteps-tear", style: `--at: ${at}` }, "💧")));
     return [actor("firstSteps", bubble(moo), mother), actor("firstSteps-calf", cowWith(prop("firstSteps-badge", "✓"), prop("firstSteps-squeak", "moo!")))];
   },
@@ -835,12 +796,12 @@ const blueRibbon: Show = {
 ${hay(".blueRibbon-place")}
 .blueRibbon-place { width: 160px; animation: blueRibbon-rise var(--show) both; }
 .blueRibbon-place b { font: 800 22px/1 ${SANS}; color: #5a3a0a; }
-.blueRibbon-place:nth-child(1) { left: calc(50vw - 250px); height: 40px; }
-.blueRibbon-place:nth-child(2) { left: calc(50vw - 80px); height: 70px; }
-.blueRibbon-place:nth-child(3) { left: calc(50vw + 90px); height: 24px; }
+.blueRibbon-second { left: calc(50vw - 250px); height: 40px; }
+.blueRibbon-first { left: calc(50vw - 80px); height: 70px; }
+.blueRibbon-third { left: calc(50vw + 90px); height: 24px; }
 .blueRibbon-guest { align-items: center; animation: blueRibbon-guest var(--show) both; }
-.blueRibbon-guest:nth-child(4) { left: calc(50vw - 226px); bottom: 56px; }
-.blueRibbon-guest:nth-child(5) { left: calc(50vw + 116px); bottom: 40px; }
+.blueRibbon-sheep { left: calc(50vw - 226px); bottom: 56px; }
+.blueRibbon-pig { left: calc(50vw + 116px); bottom: 40px; }
 .blueRibbon-sulk { font: italic 600 12px/1.3 ${SANS}; color: ${MUTED}; opacity: 0; animation: blueRibbon-sulk var(--show) step-end both; }
 .blueRibbon-banner { left: calc(50vw - 92px); bottom: 230px; animation: blueRibbon-banner var(--show) both; }
 .blueRibbon-banner span {
@@ -880,11 +841,11 @@ ${hay(".blueRibbon-place")}
 @keyframes blueRibbon-moo { 0% { opacity: 0; } 48% { opacity: 1; } 80% { opacity: 0; } }
 `,
   build: (moo) => [
-    actor("blueRibbon-place", el("b", {}, "2")),
-    actor("blueRibbon-place", el("b", {}, "1")),
-    actor("blueRibbon-place", el("b", {}, "3")),
-    actor("blueRibbon-guest", el("span", { class: "blueRibbon-sulk" }, "hmph."), el("pre", {}, SHEEP)),
-    actor("blueRibbon-guest", el("span", { class: "blueRibbon-sulk" }, "oink…"), el("pre", {}, PIG)),
+    actor("blueRibbon-place blueRibbon-second", el("b", {}, "2")),
+    actor("blueRibbon-place blueRibbon-first", el("b", {}, "1")),
+    actor("blueRibbon-place blueRibbon-third", el("b", {}, "3")),
+    actor("blueRibbon-guest blueRibbon-sheep", el("span", { class: "blueRibbon-sulk" }, "hmph."), el("pre", {}, SHEEP)),
+    actor("blueRibbon-guest blueRibbon-pig", el("span", { class: "blueRibbon-sulk" }, "oink…"), el("pre", {}, PIG)),
     actor("blueRibbon-banner", el("span", {}, "BEST IN SHOW")),
     actor("blueRibbon", bubble(moo), cowWith(prop("blueRibbon-rosette", "🏅"))),
   ],

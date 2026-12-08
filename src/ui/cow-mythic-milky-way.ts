@@ -1,5 +1,5 @@
-import { el } from "./dom";
-import { actor, bubble, cowWith, prop, type Show, svg } from "./cow-parts";
+import { el, svg } from "./dom";
+import { actor, bubble, cowWith, prop, type Show } from "./cow-parts";
 
 /** The stars that come out over the night sky: across, down, and when, as a share of the show. */
 const SKY = Array.from({ length: 48 }, (_, index) => {
@@ -100,8 +100,7 @@ export const milkyWay: Show = {
     const drawing = svg("svg", { viewBox: "0 0 200 160", "aria-hidden": "true" });
     drawing.append(svg("path", { class: "milkyWay-lines", pathLength: "1", d: LINES }));
     drawing.append(...STARS.map(([x, y]) => svg("circle", { cx: String(x), cy: String(y), r: "2.6" })));
-    const spark = svg("text", { class: "milkyWay-spark", x: "126", y: "74" });
-    spark.textContent = "✦";
+    const spark = svg("text", { class: "milkyWay-spark", x: "126", y: "74" }, "✦");
     drawing.append(svg("circle", { cx: "82", cy: "82", r: "4" }), svg("circle", { class: "milkyWay-wink", cx: "118", cy: "82", r: "4" }), spark);
     return [
       actor("milkyWay-night", ...SKY.map((style) => el("i", { style }))),

@@ -29,15 +29,8 @@ interface Squabble {
   pairs: readonly [ConflictLines, ...ConflictLines[]];
 }
 
-/** A cow that hauls a huge diff in. */
-interface Haul {
-  label: string;
-  rarity: Rarity;
-  lines: readonly [string, ...string[]];
-}
-
-/** A cow that celebrates an approval. */
-interface Approval {
+/** A cow that comes on her own and says one line: one that hauls a huge diff in, or one that celebrates an approval. */
+interface Soloist {
   label: string;
   rarity: Rarity;
   lines: readonly [string, ...string[]];
@@ -48,13 +41,8 @@ function squabbles<Name extends string>(table: Record<Name, Squabble>): Record<N
   return table;
 }
 
-/** @param table The hauls by name. @returns The same table, its names kept as a type. */
-function hauls<Name extends string>(table: Record<Name, Haul>): Record<Name, Haul> {
-  return table;
-}
-
-/** @param table The approval cows by name. @returns The same table, its names kept as a type. */
-function approvals<Name extends string>(table: Record<Name, Approval>): Record<Name, Approval> {
+/** @param table The cows of a family that say one line, by name. @returns The same table, its names kept as a type. */
+function soloists<Name extends string>(table: Record<Name, Soloist>): Record<Name, Soloist> {
   return table;
 }
 
@@ -244,7 +232,7 @@ export const CONFLICTS = squabbles({
 });
 
 /** The cows that come for a huge diff: each hauls something far too heavy in. */
-export const HAULS = hauls({
+export const HAULS = soloists({
   fridge: { label: "The fridge", rarity: "common", lines: ["Small PR, they said.", "Lift with your legs.", "Who packed this?", "Just one more file…"] },
   deadlift: { label: "Dead lift", rarity: "common", lines: ["Light weight!", "One more rep.", "Spot me!", "Do you even diff?"] },
   packMule: { label: "Pack mule", rarity: "common", lines: ["I'm not a mule.", "Every file, all at once.", "Is that a whole folder?", "Mooo-ving on."] },
@@ -269,7 +257,7 @@ export const HAULS = hauls({
  * The cows that come when a reviewer approves the pull request. Five common, five uncommon, three rare and three
  * legendary ones bring each common one about once in nine approvals, and the mythic one about once in 860.
  */
-export const APPROVALS = approvals({
+export const APPROVALS = soloists({
   coronation: { label: "The coronation", rarity: "common", lines: ["Approved. Bow, peasants.", "Long live the PR.", "Her Royal Moo-jesty.", "Crowned."] },
   brandingIron: { label: "Branding iron", rarity: "common", lines: ["Officially moo-ved.", "Branded.", "Certified grass-fed.", "Seal of approval. Hot."] },
   cowbell: { label: "More cowbell", rarity: "common", lines: ["Moo-tual agreement.", "LGTM: Lovely Grass, Tasty Meadow.", "More cowbell!", "Clonk of approval."] },

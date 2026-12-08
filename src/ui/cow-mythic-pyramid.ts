@@ -1,8 +1,6 @@
 import { el } from "./dom";
-import { actor, bubble, cowWith, prop, SANS, type Show } from "./cow-parts";
+import { actor, bubble, cowWith, MONO, prop, SANS, type Show } from "./cow-parts";
 
-/** The monospace font GitHub uses, for the code the blocks are made of. */
-const MONO = "var(--fontStack-monospace, ui-monospace, SFMono-Regular, Menlo, monospace)";
 
 /** How long the show lasts, and one heave of the crew, in milliseconds. */
 const MS = 15_000;

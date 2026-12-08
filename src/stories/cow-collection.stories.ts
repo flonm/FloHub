@@ -43,7 +43,7 @@ export const ApprovalsFound: Story = {
   render: () => collection({ seen: { coronation: 6, cowbell: 2, firstSteps: 1, cheeseWheel: 1, herdWave: 1, milkyWay: 1 }, merges: 4 }),
 };
 
-/** One card of each rarity in both families; hover the legendary ones to see the foil follow the pointer. Mythic ones not found stay hidden. */
+/** One card of each rarity in the conflict and haul families; hover the legendary ones to see the foil follow the pointer. Mythic ones not found stay hidden. */
 export const EveryRarity: Story = {
   render: () =>
     collection({

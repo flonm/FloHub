@@ -1,8 +1,6 @@
 import { el } from "./dom";
-import { actor, bubble, cowWith, prop, SANS, type Show } from "./cow-parts";
+import { actor, bubble, cowWith, MONO, prop, SANS, type Show } from "./cow-parts";
 
-/** The monospace font GitHub uses, for the counter and labels that read like code. */
-const MONO = "var(--fontStack-monospace, ui-monospace, SFMono-Regular, Menlo, monospace)";
 
 /** The files the little cows carry out of her belly, one each. */
 const CREW_FILES = [

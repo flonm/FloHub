@@ -13,6 +13,7 @@ import {
   greetingFor,
   mergeMoment,
   type MergeContext,
+  newsCow,
   nightOf,
   type RawCowPull,
   STALE_MS,
@@ -106,6 +107,17 @@ describe("the news the cows come for", () => {
   test("opening a pull request is no news, nor is it going away", () => {
     expect(cowNews(undefined, facts({ state: "merged" }))).toBeNull();
     expect(cowNews(OPEN, null as unknown as undefined)).toBeNull();
+  });
+
+  test.each([
+    ["ready", "debutante"],
+    ["failed", "vet"],
+    ["cured", "cured"],
+    ["changes", "judge"],
+    ["resolved", "grazing"],
+    ["approved", "approval"],
+  ] as const)("%p news brings %p, and only an approval brings an approval cow", (news, cow) => {
+    expect(newsCow(news)).toBe(cow);
   });
 });
 

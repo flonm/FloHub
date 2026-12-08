@@ -27,7 +27,7 @@ import { deriveStack } from "./core/stack";
 import { Toast } from "./ui/toast";
 import { type CowMoment, type CowShow, KONAMI, konamiStep, lineFor, showLabel } from "./core/cow";
 import { conflictLinesFor, type CowApproval, type CowConflict, type CowHaul, pickApproval, pickConflict, pickHaul } from "./core/cow-families";
-import { aheadInQueue, arrivalMoment, carryFacts, conflictDue, type CowFacts, cowFactsOf, cowNews, countNits, dayOf, greetingFor, mergeMoment, NEWS_MOMENTS } from "./core/cow-cues";
+import { aheadInQueue, arrivalMoment, carryFacts, conflictDue, type CowFacts, cowFactsOf, cowNews, countNits, dayOf, greetingFor, mergeMoment, newsCow } from "./core/cow-cues";
 import { DEX_KEY, dexFrom, firstMythic, rankOf, readDex, recordShow } from "./core/cow-dex";
 import { FUN_KEY, funFrom, readFun } from "./core/fun";
 import { MergeCow, type ShowLines, type ShowName } from "./ui/merge-cow";
@@ -122,7 +122,7 @@ let lastPull: { key: string; facts: CowFacts } | null = null;
 let cowGreeted = false;
 /** Whether two cows locked horns over the merge conflict of the pull request on screen since the viewer opened it. */
 let conflictShown = false;
-/** The conflict cow and the haul cow that came last, which don't come twice in a row. */
+/** The conflict cow, the haul cow and the approval cow that came last, which don't come twice in a row. */
 let lastConflict: CowConflict | undefined;
 let lastHaul: CowHaul | undefined;
 let lastApproval: CowApproval | undefined;
@@ -491,13 +491,12 @@ function moo(): void {
     case "ready":
     case "failed":
     case "cured":
-    case "approved": {
-      approve();
-      break;
-    }
     case "changes":
+    case "approved":
     case "resolved": {
-      say(NEWS_MOMENTS[news]);
+      const comer = newsCow(news);
+      if (comer === "approval") approve();
+      else say(comer);
     }
   }
 }

@@ -159,19 +159,22 @@ export function el<K extends keyof HTMLElementTagNameMap>(
  * @returns A decorative 16×16 icon drawn in the current color.
  */
 export function icon(name: IconName, className?: string): SVGSVGElement {
-  const svg = document.createElementNS(SVG_NS, "svg");
-  svg.setAttribute("viewBox", "0 0 16 16");
-  svg.setAttribute("width", "14");
-  svg.setAttribute("height", "14");
-  svg.setAttribute("aria-hidden", "true");
-  if (className) svg.setAttribute("class", className);
-  const shapes = ICONS[name];
-  for (const [tag, attributes] of shapes) {
-    const shape = document.createElementNS(SVG_NS, tag);
-    for (const [attribute, value] of Object.entries(attributes)) shape.setAttribute(attribute, value);
-    svg.append(shape);
-  }
-  return svg;
+  const drawing = svg("svg", { viewBox: "0 0 16 16", width: "14", height: "14", "aria-hidden": "true", ...(className && { class: className }) });
+  drawing.append(...ICONS[name].map(([tag, attributes]) => svg(tag, attributes)));
+  return drawing;
+}
+
+/**
+ * @param tag An SVG element's name.
+ * @param attributes Its attributes.
+ * @param text Its text, if any.
+ * @returns The element, like {@link el} makes an HTML one.
+ */
+export function svg<K extends keyof SVGElementTagNameMap>(tag: K, attributes: Record<string, string> = {}, text?: string): SVGElementTagNameMap[K] {
+  const element = document.createElementNS(SVG_NS, tag);
+  for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+  if (text !== undefined) element.textContent = text;
+  return element;
 }
 
 /** The input a page script could fake to drive FloHub's controls. */
