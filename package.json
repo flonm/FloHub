@@ -34,7 +34,7 @@
     "eslint-plugin-oxlint": "^1.92.0",
     "eslint-plugin-storybook": "^10.6.9",
     "eslint-plugin-unicorn": "^79.0.0",
-    "globals": "^17.14.0",
+    "globals": "^17.15.0",
     "husky": "^9.1.7",
     "knip": "^6.52.0",
     "lint-staged": "^17.6.1",
