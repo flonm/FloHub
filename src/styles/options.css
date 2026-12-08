@@ -532,6 +532,15 @@ flohub-merge-cow {
   color: var(--flo-muted);
   font-size: 12px;
 }
+.cow-shop-status:empty {
+  display: none;
+}
+.cow-shop-status {
+  margin: 0 0 4px;
+  color: var(--flo-fg);
+  font-size: 12px;
+  font-weight: 600;
+}
 .cow-shop-slot h4 {
   margin: 12px 0 8px;
   color: var(--flo-muted);

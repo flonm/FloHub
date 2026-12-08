@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { CowDex } from "./cow-dex";
-import { buy, MILK_A_FIND, MILK_A_MERGE, milkEarned, milkLeft, refusal } from "./milk";
+import { buy, MILK_A_FIND, MILK_A_MERGE, milkEarned, milkLeft, refusal, shopCard, wear } from "./milk";
 import { ITEMS, type Wardrobe } from "./wardrobe";
 
 const BARE: Wardrobe = { owned: [], wearing: {}, spent: 0 };
@@ -27,11 +27,12 @@ describe("milk", () => {
     expect(milkLeft(dex(10), { ...BARE, spent: 150 })).toBe(0);
   });
 
-  test("the cheapest thing takes a month of a typical viewer's merges, the dearest years", () => {
+  test("the cheapest thing takes a month of a typical viewer's merges, the dearest a year, the whole wardrobe years", () => {
     const prices = Object.values(ITEMS).map((item) => item.price);
     const aMonth = 60 * MILK_A_MERGE;
     expect(Math.min(...prices)).toBeLessThanOrEqual(aMonth);
     expect(Math.max(...prices)).toBeGreaterThanOrEqual(12 * aMonth);
+    expect(prices.reduce((sum, price) => sum + price, 0)).toBeGreaterThanOrEqual(36 * aMonth);
   });
 });
 
@@ -59,5 +60,30 @@ describe("the shop", () => {
 
   test("buying what can't be bought changes nothing", () => {
     expect(buy("crown", dex(10), BARE)).toBe(BARE);
+  });
+});
+
+describe("wearing what is hers", () => {
+  test("she puts on a thing she owns, and takes it off again", () => {
+    const owned: Wardrobe = { owned: ["bow", "scarf"], wearing: { neck: "bow" }, spent: 400 };
+    expect(wear("scarf", owned).wearing).toEqual({ neck: "scarf" });
+    expect(wear("bow", owned).wearing).toEqual({});
+  });
+
+  test("a thing that isn't hers changes nothing", () => {
+    expect(wear("crown", BARE)).toBe(BARE);
+  });
+});
+
+describe("a thing's card in the shop", () => {
+  const some: Wardrobe = { owned: ["bow", "scarf"], wearing: { neck: "bow" }, spent: 400 };
+  test.each<[string, Parameters<typeof shopCard>[0], CowDex, Wardrobe, ReturnType<typeof shopCard>]>([
+    ["worn", "bow", dex(200), some, { state: "wearing", note: "She wears it." }],
+    ["hers, not worn", "scarf", dex(200), some, { state: "owned", note: "Hers." }],
+    ["within reach", "cap", dex(300), some, { state: "buyable", note: "🥛 200" }],
+    ["milk short", "cap", dex(250), some, { state: "short", note: "🥛 200 · 100 more to go." }],
+    ["a requirement not met is told before the milk", "medal", dex(10), some, { state: "locked", note: "🥛 1200 · Needs her beard: 500 merges." }],
+  ])("%s", (_name, item, collection, wardrobe, card) => {
+    expect(shopCard(item, collection, wardrobe)).toEqual(card);
   });
 });
