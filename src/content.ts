@@ -587,7 +587,7 @@ function say(moment: OneLineShow, watched?: () => void): void {
 }
 
 /** A moment on the stage whose show takes only what its cow says. */
-type OneLineShow = Exclude<CowMoment, "funeral" | "milkBar" | "deliveryVan" | "stackTower" | "shipLaunch" | "hideAndSeek" | "hammock" | "mailPile" | "treadmill" | "deckchair" | "treadmillDone">;
+type OneLineShow = Exclude<CowMoment, "funeral" | "milkBar" | "deliveryVan" | "stackTower" | "shipLaunch" | "hideAndSeek" | "hammock" | "mailPile" | "feedMe" | "fed" | "sunny" | "treadmill" | "deckchair" | "treadmillDone">;
 
 /** Sends the one cow that greets a pull request the viewer just opened, if it calls for one. */
 function greetPull(raw: NonNullable<NonNullable<Overview["repository"]>["pullRequest"]>, facts: CowFacts, stack: StackView): void {

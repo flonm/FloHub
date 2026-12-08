@@ -1,6 +1,6 @@
 import { formatAge } from "../core/age";
-import { MOMENTS } from "../core/cow";
-import { MAIL_PILE, renderHammock, renderMailPile } from "./inbox-cows";
+import { sunny } from "../core/inbox-mood";
+import { renderHungryCow, renderSunny } from "./inbox-cows";
 import { INBOX_PERIOD_MINUTES } from "../api/inbox-sync";
 import type { FailureCode } from "../api/github";
 import {
@@ -221,17 +221,22 @@ export function renderInbox(state: InboxViewState, actions: InboxViewActions): H
   if (isEmptyInbox(inbox)) {
     const empty = blank(
       "check",
-      state.fun ? MOMENTS.hammock.lines[0] : "Nothing to review",
+      "Nothing to review",
       `No review requests and no open pull requests${state.scope ? ` in ${state.scope}` : ""}. FloHub checks again every ${INBOX_PERIOD_MINUTES} minutes.`,
     );
-    // In fun mode the merge cow takes her hammock in place of the check mark.
-    if (state.fun) empty.querySelector(".blank-icon")?.replaceWith(renderHammock());
+    // In fun mode the merge cow, fed, takes the check mark's place.
+    if (state.fun) empty.querySelector(".blank-icon")?.replaceWith(renderHungryCow(0));
     return [empty];
   }
   const categories = inboxCategories(inbox, state.everything?.loaded?.groups);
   const inInbox = new Set((inbox.other ?? []).flatMap((entry) => entry.pulls.map((pull) => pull.url)));
   if (state.view) return [renderView(state.view, categories, inInbox, state, actions)];
-  return SECTIONS_IN_ORDER.map((kind) => renderSection(kind, categories, inInbox, state, actions));
+  const sections = SECTIONS_IN_ORDER.map((kind) => renderSection(kind, categories, inInbox, state, actions));
+  if (!state.fun) return sections;
+  // In fun mode the merge cow lives at the top as a pet, hungry for the reviews of the viewer's turn, with the
+  // weather above her while their own pull requests all pass.
+  const waiting = markParts("you", SECTION_CATEGORIES.you, categories, state).total;
+  return [...(sunny(inbox) ? [renderSunny()] : []), renderHungryCow(waiting), ...sections];
 }
 
 function renderProblem(current: Problem, actions: InboxViewActions): HTMLElement {
@@ -318,7 +323,6 @@ function renderSection(
   body.hidden = !open;
   section.append(heading, body);
   if (!open) return section;
-  if (kind === "you" && state.fun && parts.total >= MAIL_PILE) body.append(renderMailPile(parts.total));
   body.append(...renderParts(kind, parts, inInbox, state, actions));
   if (kind === "other" && state.everything) body.append(renderEverything(state.everything, parts.now, actions));
   return section;
