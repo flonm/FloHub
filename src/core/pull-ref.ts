@@ -90,6 +90,15 @@ export function pullKey(ref: PullRef): string {
   return `${ref.owner}/${ref.repo}#${ref.number}`;
 }
 
+/**
+ * @param ref The pull request.
+ * @returns What a roll that belongs to it is seeded with: the same however the address spells the owner and the
+ *   repository, which GitHub takes in any case, so changing the case can't roll a pull request's cows again.
+ */
+export function pullSeed(ref: PullRef): string {
+  return pullKey({ ...ref, owner: ref.owner.toLowerCase(), repo: ref.repo.toLowerCase() });
+}
+
 const WHOLE_FILES_TAB = /^\/[^/]+\/[^/]+\/pull\/\d+\/(files|changes)\/?$/u;
 
 /**

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { isWholeFilesTab, parsePullRef, parseReleaseRef, parseRepoPullsRef, pullTab, releaseTagOf } from "./pull-ref";
+import { isWholeFilesTab, parsePullRef, parseReleaseRef, parseRepoPullsRef, pullSeed, pullTab, releaseTagOf } from "./pull-ref";
 
 describe("parsePullRef", () => {
   test.each([
@@ -100,5 +100,15 @@ describe("releaseTagOf", () => {
     ["no tag", "/o/r/releases", null],
   ])("%s", (_name, path, tag) => {
     expect(releaseTagOf(path)).toBe(tag);
+  });
+});
+
+describe("the seed of a pull request's rolls", () => {
+  test("is the same however the address spells the owner and the repository", () => {
+    expect(pullSeed({ owner: "Octo-Org", repo: "API", number: 344 })).toBe(pullSeed({ owner: "octo-org", repo: "api", number: 344 }));
+  });
+
+  test("differs for another pull request", () => {
+    expect(pullSeed({ owner: "octo-org", repo: "api", number: 344 })).not.toBe(pullSeed({ owner: "octo-org", repo: "api", number: 345 }));
   });
 });
