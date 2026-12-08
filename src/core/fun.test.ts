@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { CHEERS, funFrom, pickByRoll, rollFor, withCheer } from "./fun";
+import { CHEERS, cowSeed, funFrom, pickByRoll, readViewerSeed, rollFor, VIEWER_SEED_KEY, viewerSeedFrom, withCheer } from "./fun";
 
 describe("fun mode", () => {
   test.each<[unknown, boolean]>([
@@ -64,5 +64,59 @@ describe("a roll that belongs to something", () => {
     for (const count of buckets.values()) expect(Math.abs(count / pulls - 0.1)).toBeLessThan(0.005);
     // A mythic cow needs a roll in a sliver about a thousandth wide; the rolls reach that far down.
     expect(lowest).toBeLessThan(0.0001);
+  });
+});
+
+/** @returns Sync storage held in a map, as the browser keeps it. */
+function syncStorage(held: Record<string, unknown> = {}): Record<string, unknown> {
+  (globalThis as { chrome?: unknown }).chrome = {
+    storage: {
+      sync: {
+        get: async (key: string) => {
+          await Promise.resolve();
+          return { [key]: held[key] };
+        },
+        set: async (items: Record<string, unknown>) => {
+          await Promise.resolve();
+          Object.assign(held, items);
+        },
+      },
+    },
+  };
+  return held;
+}
+
+describe("each viewer's own cows", () => {
+  test("two viewers on the same pull request roll numbers of their own, so they don't see the same cows", () => {
+    const pull = "octo-org/api#344";
+    expect(rollFor(`${cowSeed("viewer-a", pull)} conflict`)).not.toBe(rollFor(`${cowSeed("viewer-b", pull)} conflict`));
+  });
+
+  test("over many viewers of one pull request the rolls spread evenly, so a mythic cow stays as rare per viewer", () => {
+    const viewers = 100_000;
+    const buckets = Array.from({ length: 10 }, () => 0);
+    for (let viewer = 0; viewer < viewers; viewer++) buckets[Math.floor(rollFor(`${cowSeed(`viewer-${viewer}`, "octo-org/api#344")} approval`) * 10)]! += 1;
+    for (const count of buckets) expect(Math.abs(count - viewers / 10)).toBeLessThan(viewers / 100);
+  });
+
+  test("the same viewer rolls the same number on every visit, so a reload can't roll again", () => {
+    expect(rollFor(`${cowSeed("viewer-a", "octo-org/api#344")} haul`)).toBe(rollFor(`${cowSeed("viewer-a", "octo-org/api#344")} haul`));
+  });
+
+  test.each([undefined, null, "", 42])("a stored %p is no key", (stored) => {
+    expect(viewerSeedFrom(stored)).toBeNull();
+  });
+
+  test("the first read makes a key and keeps it, and later reads return that key", async () => {
+    const held = syncStorage();
+    const first = await readViewerSeed();
+    expect(first).not.toBe("");
+    expect(held[VIEWER_SEED_KEY]).toBe(first);
+    expect(await readViewerSeed()).toBe(first);
+  });
+
+  test("a key already in storage, synced from another browser, is the one used", async () => {
+    syncStorage({ [VIEWER_SEED_KEY]: "synced-key" });
+    expect(await readViewerSeed()).toBe("synced-key");
   });
 });
