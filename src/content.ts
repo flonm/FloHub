@@ -571,7 +571,7 @@ function greetPull(raw: NonNullable<NonNullable<Overview["repository"]>["pullReq
       createdAt: raw.createdAt,
       nits: countNits(texts.filter((text) => text !== undefined)),
       tower: signs,
-      bot: raw.author ? isBot(raw.author.login) : false,
+      bot: raw.author ? isBot(raw.author.login, raw.author.__typename) : false,
     },
     now.getTime(),
   );
