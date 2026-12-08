@@ -1,5 +1,5 @@
 import { el } from "./dom";
-import { actor, bubble, cowWith, MONO, prop, SANS, type Show } from "./cow-parts";
+import { actor, bubble, cowWith, MONO, otherCow, prop, SANS, type Show } from "./cow-parts";
 
 
 /** The files the little cows carry out of her belly, one each. */
@@ -110,7 +110,7 @@ function giant(moo: string): HTMLElement {
   tag.append(card);
 
   const pusher = el("div", { class: "woodenCow-pusher" });
-  pusher.append(bubble(moo), cowWith(prop("woodenCow-halo"), prop("woodenCow-note", "♪"), prop("woodenCow-note woodenCow-note2", "♫")));
+  pusher.append(bubble(moo), cowWith(prop("woodenCow-halo show-hat"), prop("woodenCow-note", "♪"), prop("woodenCow-note woodenCow-note2", "♫")));
 
   const legs = ["far1", "far2", "near1", "near2"].map((leg) => wood(2, `woodenCow-leg woodenCow-tall woodenCow-${leg}`));
   const wheels = Array.from({ length: 4 }, () => el("i", { class: "woodenCow-wheel" }));
@@ -214,7 +214,7 @@ function crew(): HTMLElement {
       const dy = -Math.sin(angle) * 105;
       const x = -26 + ((index * 19.3) % 52);
       const style = `--i: ${index}; --x: calc(${x.toFixed(1)} * var(--u)); --y: ${-(index % 3) * 5}px; --dx: ${dx.toFixed(1)}vw; --dy: ${dy.toFixed(1)}vh`;
-      const tiny = cowWith();
+      const tiny = otherCow(cowWith());
       if (dx < 0) tiny.classList.add("woodenCow-west");
       const climber = el("div", { class: "woodenCow-climber" });
       climber.append(el("span", { class: "woodenCow-file" }, `📄 ${file}`), tiny);

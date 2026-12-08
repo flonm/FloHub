@@ -667,7 +667,7 @@ ${chartRules()}
     const her = cowBody();
     // The far wing goes behind her, the near one in front, and the halo over her ears.
     her.querySelector(".cow")?.before(wing("back", BACK_WING));
-    her.append(wing("front", FRONT_WING), prop("ascension-halo"));
+    her.append(wing("front", FRONT_WING), prop("ascension-halo show-hat"));
     const beam = el("div", { class: "ascension-beam" });
     beam.append(...Array.from({ length: MOTES }, (_, i) => el("span", { class: `ascension-mote ascension-mote-${i}` })));
     const night = el("div", { class: "ascension-night" });

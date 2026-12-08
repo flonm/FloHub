@@ -4,6 +4,8 @@ import type { CowRank } from "../core/cow-dex";
 import { TOWER_HERE } from "../core/cow-cues";
 import { WatchTimer } from "../core/watch-timer";
 import type { Show } from "./cow-parts";
+import { dressHost, WARDROBE_STYLES } from "./cow-wardrobe";
+import type { Outfit } from "../core/wardrobe";
 import { APPROVAL_SHOWS } from "./cow-approval-shows";
 import { DUEL_SHOWS } from "./cow-duel-shows";
 import { milkyWay } from "./cow-mythic-milky-way";
@@ -141,7 +143,7 @@ pre {
 /* Two blinks a little before and after the middle of a show, for her eyes to run over its length. */
 @keyframes blink-open { 0% { opacity: 1; } 42% { opacity: 0; } 44% { opacity: 1; } 54% { opacity: 0; } 56% { opacity: 1; } }
 @keyframes blink-shut { 0% { opacity: 0; } 42% { opacity: 1; } 44% { opacity: 0; } 54% { opacity: 1; } 56% { opacity: 0; } }
-`;
+${WARDROBE_STYLES}`;
 
 /** How long she stays in the corner, at the most, before she gives up on checks that don't finish. */
 const TREADMILL_MAX_MS = 15 * 60_000;
@@ -211,6 +213,11 @@ export class MergeCow {
         this.deckchairTimer?.pause();
       }
     });
+  }
+
+  /** @param outfit What she wears from the shop, in every show from now on; never on another cow. */
+  setOutfit(outfit: Outfit): void {
+    dressHost(this.host, outfit);
   }
 
   /** @param look How the cows dress for the date, or null for no costume. */

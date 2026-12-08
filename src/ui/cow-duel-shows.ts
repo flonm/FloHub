@@ -1,6 +1,6 @@
 import type { ConflictLines } from "../core/cow-families";
 import { el } from "./dom";
-import { actor, bubble, cowWith, prop, SANS, type Show } from "./cow-parts";
+import { actor, bubble, cowWith, otherCow, otherCowWith, prop, SANS, type Show } from "./cow-parts";
 
 /**
  * The grander squabbles over a merge conflict: duels, contests and the legendary ones.
@@ -195,7 +195,7 @@ const baguetteDuel: Show<ConflictLines> = {
       ),
     ),
     actor("baguetteDuel-left", bubble(left), cowWith(prop("baguetteDuel-bread"))),
-    actor("baguetteDuel-right", bubble(right), cowWith(prop("baguetteDuel-bread"))),
+    actor("baguetteDuel-right", bubble(right), otherCowWith(prop("baguetteDuel-bread"))),
   ],
 };
 
@@ -353,7 +353,7 @@ ${knightKeyframes()}
       actor("chess-check chess-check-a", el("span", {}, "CHECK?")),
       actor("chess-check chess-check-b", el("span", {}, "CHECK?")),
       actor("chess-left", bubble(left), cowWith()),
-      actor("chess-right", bubble(right), cowWith()),
+      actor("chess-right", bubble(right), otherCowWith()),
     ];
   },
 };
@@ -482,7 +482,7 @@ ${quake("sumo-quake", SUMO_JOLTS, 3)}
     actor("sumo-dust sumo-dust-b", el("span", {}, "💨")),
     actor("sumo-sign", el("span", {}, "Both out!")),
     actor("sumo-left", bubble(left), cowWith(prop("sumo-belt"), prop("sumo-sweat", "💦"))),
-    actor("sumo-right", bubble(right), cowWith(prop("sumo-belt"), prop("sumo-sweat", "💦"))),
+    actor("sumo-right", bubble(right), otherCowWith(prop("sumo-belt"), prop("sumo-sweat", "💦"))),
   ],
 };
 
@@ -668,8 +668,8 @@ const standoff: Show<ConflictLines> = {
       actor("standoff-clock", face, el("span", { class: "standoff-noon" }, "12:00")),
       actor("standoff-sign", el("span", {}, "DRAW!")),
       actor("standoff-squeak", el("span", {}, "squeak!")),
-      actor("standoff-left", bubble(left), cowWith(prop("standoff-hat"), prop("standoff-item", "🍌"))),
-      actor("standoff-right", bubble(right), cowWith(prop("standoff-hat"), prop("standoff-item", "🐤"))),
+      actor("standoff-left", bubble(left), cowWith(prop("standoff-hat show-hat"), prop("standoff-item", "🍌"))),
+      actor("standoff-right", bubble(right), otherCowWith(prop("standoff-hat"), prop("standoff-item", "🐤"))),
       actor("standoff-weed", el("div", { class: "standoff-ball" })),
     ];
   },
@@ -826,7 +826,7 @@ const joust: Show<ConflictLines> = {
       ),
       actor("joust-score", score),
       actor("joust-left", bubble(left), rider()),
-      actor("joust-right", bubble(right), rider()),
+      actor("joust-right", bubble(right), otherCow(rider())),
       actor("joust-spark", el("span", {}, "💥")),
     ];
   },
@@ -873,7 +873,7 @@ function beamKeyframes(): string {
 
 /** @returns A cow in a pointed hat, with a staff. */
 function wizard(): HTMLElement {
-  const hat = el("span", { class: "wizardDuel-hat" });
+  const hat = el("span", { class: "wizardDuel-hat show-hat" });
   hat.append(el("span", { class: "wizardDuel-cone" }, "★"), el("span", { class: "wizardDuel-brim" }));
   return cowWith(prop("wizardDuel-staff"), hat);
 }
@@ -1036,7 +1036,7 @@ ${beamKeyframes()}
         ),
       ),
       actor("wizardDuel-left", bubble(left), wizard()),
-      actor("wizardDuel-right", bubble(right), wizard()),
+      actor("wizardDuel-right", bubble(right), otherCow(wizard())),
     ];
   },
 };
@@ -1261,8 +1261,8 @@ ${strutKeyframes()}
         "partyHat-scraps",
         ...scatter(8, 60, 20, 160).map(([x, y]) => el("span", { class: "partyHat-scrap", style: `--x: ${x}px; --y: ${y}px` })),
       ),
-      actor("partyHat-left", bubble(left), cowWith(prop("partyHat-half"))),
-      actor("partyHat-right", bubble(right), cowWith(prop("partyHat-half"))),
+      actor("partyHat-left", bubble(left), cowWith(prop("partyHat-half show-hat"))),
+      actor("partyHat-right", bubble(right), otherCowWith(prop("partyHat-half"))),
       actor("partyHat-confetti", ...confetti),
     ];
   },
@@ -1410,7 +1410,7 @@ ${quake("colossi-quake", COLOSSI_JOLTS, 4)}
     );
     return [
       actor("colossi-left", bubble(left), cowWith(prop("colossi-blush"), prop("colossi-sweat", "💧"))),
-      actor("colossi-right", bubble(right), cowWith(prop("colossi-blush"), prop("colossi-sweat", "💧"))),
+      actor("colossi-right", bubble(right), otherCowWith(prop("colossi-blush"), prop("colossi-sweat", "💧"))),
       city,
       actor("colossi-boom", el("span", {}, "💥")),
     ];

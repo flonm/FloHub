@@ -1,5 +1,5 @@
 import type { ConflictLines } from "../core/cow-families";
-import { actor, bubble, cowWith, prop, SANS, type Show } from "./cow-parts";
+import { actor, bubble, cowWith, otherCow, prop, SANS, type Show } from "./cow-parts";
 import { el } from "./dom";
 import { PIXEL_COW_ANIMATIONS, PIXEL_COW_SHEET } from "./pixel-cow";
 
@@ -265,7 +265,7 @@ function pose(side: "left" | "right"): string {
 
 /** @param side Which cow. @param moo What she says. @returns One of our two cows, with a gasp and a question ready. */
 function ourCow(side: "left" | "right", moo: string): HTMLElement {
-  return actor(`multiverse-${side}`, bubble(moo), prop("multiverse-mark multiverse-gasp", "!"), prop("multiverse-mark multiverse-huh", "?"), cowWith());
+  return actor(`multiverse-${side}`, bubble(moo), prop("multiverse-mark multiverse-gasp", "!"), prop("multiverse-mark multiverse-huh", "?"), side === "left" ? cowWith() : otherCow(cowWith()));
 }
 
 /**

@@ -60,6 +60,7 @@ import {
   towerSigns,
 } from "./core/cow-cues";
 import { DEX_KEY, dexFrom, firstMythic, rankOf, readDex, recordShow } from "./core/cow-dex";
+import { readWardrobe, WARDROBE_KEY, wardrobeFrom } from "./core/wardrobe";
 import { FUN_KEY, funFrom, readFun } from "./core/fun";
 import { MergeCow, type ShowLines, type ShowName } from "./ui/merge-cow";
 import { ChordHint } from "./ui/chord-hint";
@@ -266,6 +267,7 @@ const repoViews = new RepoPullsViews(repoActions);
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "sync" && Object.hasOwn(changes, FUN_KEY)) setFun(funFrom(changes[FUN_KEY]?.newValue));
   if (area === "sync" && Object.hasOwn(changes, DEX_KEY)) cow.setRank(rankOf(dexFrom(changes[DEX_KEY]?.newValue).merges));
+  if (area === "sync" && Object.hasOwn(changes, WARDROBE_KEY)) cow.setOutfit(wardrobeFrom(changes[WARDROBE_KEY]?.newValue).wearing);
   // Another tab's night-shift cow or merge counts here too: she comes once a night, the rooster once a morning.
   if (area === "local" && Object.hasOwn(changes, COW_DAYS_KEY)) cowDays = cowDaysFrom(changes[COW_DAYS_KEY]?.newValue);
   if (area !== "local" || !repoPulls) return;
@@ -320,12 +322,14 @@ function schedule(): void {
 }
 
 async function restoreSettings(): Promise<void> {
-  const [stored, funny, dex] = await Promise.all([
+  const [stored, funny, dex, wardrobe] = await Promise.all([
     chrome.storage.local.get(["stackCollapsed", "floatingMinimized", "pokes", COW_DAYS_KEY]),
     readFun(),
     readDex(),
+    readWardrobe(),
   ]);
   cow.setRank(rankOf(dex.merges));
+  cow.setOutfit(wardrobe.wearing);
   cowDays = cowDaysFrom(stored[COW_DAYS_KEY]);
   setFun(funny);
   stackCollapsed = stored.stackCollapsed === true;

@@ -1,5 +1,5 @@
 import { el } from "./dom";
-import { actor, bubble, cowWith, MONO, prop, SANS, type Show } from "./cow-parts";
+import { actor, bubble, cowWith, MONO, otherCow, prop, SANS, type Show } from "./cow-parts";
 
 
 /** How long the show lasts, and one heave of the crew, in milliseconds. */
@@ -244,7 +244,7 @@ function works(): HTMLElement {
 /** @returns The wooden crane beside the pyramid: its mast, jib and stay, and the treadwheel a cow walks to wind it. */
 function crane(): HTMLElement {
   const wheel = piece("pyramid-wheel");
-  const walker = cowWith();
+  const walker = otherCow(cowWith());
   walker.classList.add("pyramid-walker");
   const stay = { left: u(18), bottom: u(JIB + 2), width: u(Math.hypot(79 - 18, 48 - JIB - 2)), rotate: `${-Math.atan2(48 - JIB - 2, 79 - 18)}rad` };
   return actor(
@@ -274,7 +274,7 @@ function hand(className: string, ...parts: HTMLElement[]): HTMLElement {
 
 /** @param extra More props for her. @returns A crew cow with a straw hat and a bead of sweat. */
 function worker(...extra: HTMLElement[]): HTMLElement {
-  return cowWith(prop("pyramid-hat"), prop("pyramid-sweat"), ...extra);
+  return otherCow(cowWith(prop("pyramid-hat"), prop("pyramid-sweat"), ...extra));
 }
 
 /** A crew of cows hauls the last block of a pyramid of code up a ramp on rollers to their foreman's calls, and a treadwheel crane sets the golden capstone with the diff's size on top. The sun catches it, every block lights up, and the crew heads off into the dusk. */
@@ -590,7 +590,7 @@ ${walk("pyramid-walk-block", (p) => ({ x: blockAt(p), flip: 1 }))}
     const sky = actor("pyramid-x pyramid-sky", dusk);
     const sunset = actor("pyramid-x pyramid-sunset", piece("pyramid-sun"));
     const herd = el("div");
-    herd.append(...[0, 1, 2].map(() => cowWith(prop("pyramid-far-load"))));
+    herd.append(...[0, 1, 2].map(() => otherCow(cowWith(prop("pyramid-far-load")))));
     const far = actor("pyramid-x pyramid-far", herd);
     const cap = actor("pyramid-x pyramid-cap", piece("pyramid-ring"), piece("pyramid-gold", {}, CAPSTONE));
     const trolley = actor("pyramid-x pyramid-trolley", el("i"), piece("pyramid-cable"));
@@ -615,7 +615,7 @@ ${walk("pyramid-walk-block", (p) => ({ x: blockAt(p), flip: 1 }))}
       "pyramid-x pyramid-m pyramid-boss",
       (() => {
         const pose = el("div", { class: "pyramid-pose" });
-        pose.append(bubble(moo), cowWith(prop("pyramid-hat"), prop("pyramid-horn"), prop("pyramid-call", "HEAVE!")));
+        pose.append(bubble(moo), cowWith(prop("pyramid-hat show-hat"), prop("pyramid-horn"), prop("pyramid-call", "HEAVE!")));
         return pose;
       })(),
     );

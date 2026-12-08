@@ -1,5 +1,5 @@
 import { el, svg } from "./dom";
-import { actor, bubble, cowBody, cowHead, cowWith, MONO, noise, prop, SANS, type Show } from "./cow-parts";
+import { actor, bubble, cowBody, cowHead, cowWith, MONO, noise, otherCow, otherCowWith, prop, SANS, type Show } from "./cow-parts";
 
 /**
  * The shows of the cows that celebrate an approval, one of them picked at random by its rarity each time a reviewer
@@ -84,8 +84,8 @@ const coronation: Show = {
 }
 `,
   build: (moo) => [
-    actor("coronation", bubble(moo), cowWith(prop("coronation-crown", "👑"))),
-    actor("coronation-herald", cowWith(prop("coronation-trumpet", "📯"))),
+    actor("coronation", bubble(moo), cowWith(prop("coronation-crown show-hat", "👑"))),
+    actor("coronation-herald", otherCowWith(prop("coronation-trumpet", "📯"))),
     actor("coronation-notes", el("span", {}, "♪ ♫ ♪")),
   ],
 };
@@ -219,8 +219,8 @@ const cowbell: Show = {
 @keyframes cowbell-moo { 0% { opacity: 0; } 42% { opacity: 1; } 74% { opacity: 0; } }
 `,
   build: (moo) => [
-    actor("cowbell-left", bubble(moo), cowWith(prop("cowbell-bell", "🔔"))),
-    actor("cowbell-right", cowWith(prop("cowbell-bell", "🔔"))),
+    actor("cowbell-left", bubble(moo), cowWith(prop("cowbell-bell show-neck", "🔔"))),
+    actor("cowbell-right", otherCowWith(prop("cowbell-bell", "🔔"))),
     actor("cowbell-clonk", el("span", {}, "CLONK!")),
     actor("cowbell-notes", el("span", {}, "♪ ♫ ♪")),
   ],
@@ -456,7 +456,7 @@ const milkToast: Show = {
 `,
   build: (moo) => [
     actor("milkToast-left", bubble(moo), cowWith(prop("milkToast-glass", "🥛"), prop("milkToast-stache"))),
-    actor("milkToast-right", cowWith(prop("milkToast-glass", "🥛"), prop("milkToast-stache"))),
+    actor("milkToast-right", otherCowWith(prop("milkToast-glass", "🥛"), prop("milkToast-stache"))),
     actor("milkToast-clink", el("span", {}, "clink!")),
     actor("milkToast-splash", ...SPLASH.map(([x, y]) => el("i", { style: `--x: ${x}px; --y: ${y}px` }))),
   ],
@@ -563,7 +563,7 @@ const inspector: Show = {
     list.append(el("b", { class: "inspector-stamp" }, "GRADE A"));
     return [
       actor("inspector-cow", cowBody()),
-      actor("inspector", bubble(moo), cowWith(prop("inspector-board", "📋"), prop("inspector-cap", "🧢"))),
+      actor("inspector", bubble(moo), otherCowWith(prop("inspector-board", "📋"), prop("inspector-cap", "🧢"))),
       actor("inspector-glass", el("span", {}, "🔍")),
       list,
     ];
@@ -628,7 +628,7 @@ const barnBell: Show = {
     const barn = actor("barnBell-barn", el("div", { class: "barnBell-shape" }), el("div", { class: "barnBell-boards" }), loft);
     for (const index of [0, 1, 2, 3]) {
       const clip = el("div", { class: "barnBell-clip" });
-      clip.append(cowHead());
+      clip.append(index < 3 ? otherCow(cowHead()) : cowHead());
       const window = el("div", { class: "barnBell-window", style: `left: ${18 + index * 74}px; --at: ${(0.3 + index * 0.08).toFixed(2)}` });
       window.append(el("span", { class: "barnBell-say" }, index < 3 ? "Moo." : "Moooo."), clip);
       barn.append(window);
@@ -702,7 +702,7 @@ const udderApplause: Show = {
       const clap = el("span", { class: "udderApplause-clap" });
       clap.append(el("i", { style: `--d: ${(index * 0.09).toFixed(2)}s` }, "👏"));
       const fan = el("div", { class: "udderApplause-fan", style: `left: calc(${x}vw - 24px)` });
-      fan.append(clap, cowHead());
+      fan.append(clap, otherCow(cowHead()));
       crowd.append(fan);
     }
     return [
@@ -774,7 +774,7 @@ const firstSteps: Show = {
   build: (moo) => {
     const mother = cowBody({ shut: "TT" });
     mother.append(...[0.48, 0.56, 0.64, 0.72].map((at) => el("span", { class: "firstSteps-tear", style: `--at: ${at}` }, "💧")));
-    return [actor("firstSteps", bubble(moo), mother), actor("firstSteps-calf", cowWith(prop("firstSteps-badge", "✓"), prop("firstSteps-squeak", "moo!")))];
+    return [actor("firstSteps", bubble(moo), mother), actor("firstSteps-calf", otherCowWith(prop("firstSteps-badge", "✓"), prop("firstSteps-squeak", "moo!")))];
   },
 };
 
@@ -847,7 +847,7 @@ ${hay(".blueRibbon-place")}
     actor("blueRibbon-guest blueRibbon-sheep", el("span", { class: "blueRibbon-sulk" }, "hmph."), el("pre", {}, SHEEP)),
     actor("blueRibbon-guest blueRibbon-pig", el("span", { class: "blueRibbon-sulk" }, "oink…"), el("pre", {}, PIG)),
     actor("blueRibbon-banner", el("span", {}, "BEST IN SHOW")),
-    actor("blueRibbon", bubble(moo), cowWith(prop("blueRibbon-rosette", "🏅"))),
+    actor("blueRibbon", bubble(moo), cowWith(prop("blueRibbon-rosette show-neck", "🏅"))),
   ],
 };
 
@@ -1089,7 +1089,7 @@ const herdWave: Show = {
     WAVE_CARDS.map((letter, index) => {
       const late = index === WAVE_CARDS.length - 1;
       const second = el("div", { class: "herdWave-second" });
-      second.append(el("span", { class: late ? "herdWave-card herdWave-late" : "herdWave-card" }, letter), cowBody());
+      second.append(el("span", { class: late ? "herdWave-card herdWave-late" : "herdWave-card" }, letter), late ? cowBody() : otherCow(cowBody()));
       const first = el("div", { class: "herdWave-first" });
       first.append(second);
       const cow = late ? actor("herdWave", bubble(moo), first) : actor("herdWave", first);
