@@ -1,4 +1,5 @@
 import { el } from "./dom";
+import { TOWER_HERE, TOWER_MAX, TOWER_MERGED } from "../core/cow-cues";
 import { actor, art, bubble, cowBody, cowWith, prop, SANS, type Show } from "./cow-parts";
 
 /**
@@ -666,6 +667,113 @@ const newYear: Show = {
   ],
 };
 
+/** How far up each cow of the stack's tower stands on the one below, in pixels: her height, give or take. */
+const TOWER_STEP = 74;
+
+/** The keyframes of the stack's tower, for each level up to {@link TOWER_MAX}: dropping in, and dropping a level. */
+const TOWER_KEYFRAMES = Array.from({ length: TOWER_MAX }, (_, index) => {
+  const level = index + 1;
+  const from = 4 + index * 8;
+  const land = from + 8;
+  const up = -index * TOWER_STEP;
+  return `
+.stackTower-${level} { animation: stackTower-in-${level} var(--show) both, stackTower-fade var(--show) both; }
+.stackTower-falls .stackTower-${level}:not(.stackTower-merged) { animation-name: stackTower-drop-${level}, stackTower-fade; }
+@keyframes stackTower-in-${level} { 0%, ${from}% { translate: 0 -110vh; } ${land}%, 100% { translate: 0 ${up}px; } }
+@keyframes stackTower-drop-${level} { 0%, ${from}% { translate: 0 -110vh; } ${land}%, 66% { translate: 0 ${up}px; } 74%, 100% { translate: 0 ${up + TOWER_STEP}px; } }`;
+}).join("");
+
+/**
+ * A stack: one cow per layer drops onto the one below, each with her layer's sign, and the tower sways. The layer the
+ * viewer opened is the one that speaks. When the bottom layer is already merged, she trots off and the rest drop a level.
+ */
+const stackTower: Show<[moo: string, ...signs: string[]]> = {
+  ms: 9000,
+  css: `
+.stackTower-cow { left: calc(50vw - 110px); }
+.stackTower-cow .cow { animation: none; }
+.stackTower-cow:not(.stackTower-1) .body { transform-origin: 50% 100%; animation: stackTower-sway 1.6s ease-in-out infinite alternate; }
+.stackTower-sign {
+  position: absolute;
+  left: calc(100% + 8px);
+  top: 24px;
+  padding: 2px 10px;
+  border: 1px solid var(--borderColor-default, #d1d9e0);
+  border-radius: 12px;
+  background: var(--bgColor-default, #ffffff);
+  color: var(--fgColor-default, #1f2328);
+  font: 600 12px/1.4 ${SANS};
+  white-space: nowrap;
+}
+.stackTower-merged .stackTower-sign { color: var(--fgColor-done, #8250df); }
+.stackTower-here .stackTower-sign { border-color: var(--fgColor-accent, #0969da); }
+.stackTower-here .moo { position: absolute; right: calc(100% + 8px); bottom: 28px; margin: 0; }
+.stackTower-falls .stackTower-merged { animation: stackTower-in-1 var(--show) both, stackTower-off var(--show) both; }
+@keyframes stackTower-sway { from { rotate: -1.5deg; } to { rotate: 1.5deg; } }
+@keyframes stackTower-fade { 0%, 94% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes stackTower-off { 0%, 64% { transform: none; opacity: 1; } 70% { transform: none; opacity: 1; } 86%, 100% { transform: translateX(60vw); opacity: 0; } }
+${TOWER_KEYFRAMES}
+`,
+  build: (moo, ...signs) => {
+    const falls = signs[0]?.endsWith(TOWER_MERGED) ?? false;
+    const cows = signs.map((sign, index) => {
+      const here = sign.startsWith(TOWER_HERE);
+      const merged = sign.endsWith(TOWER_MERGED);
+      const body = cowBody();
+      body.append(el("span", { class: "stackTower-sign" }, sign.slice(here ? TOWER_HERE.length : 0)));
+      const cow = actor(`stackTower-cow stackTower-${index + 1}${here ? " stackTower-here" : ""}${merged ? " stackTower-merged" : ""}`, body);
+      if (here) cow.prepend(bubble(moo));
+      return cow;
+    });
+    const tower = el("div", { class: falls ? "stackTower-falls" : "" });
+    tower.style.cssText = "position: absolute; inset: 0;";
+    tower.append(...cows);
+    return [tower];
+  },
+};
+
+/**
+ * A bot's pull request: a robot cow pulls up in a delivery van, unloads one crate labelled with what it brings, and
+ * drives off again.
+ */
+const deliveryVan: Show<[moo: string, crate: string]> = {
+  ms: 8500,
+  css: `
+.deliveryVan { animation: deliveryVan-drive var(--show) both; }
+.deliveryVan pre { padding: 4px 8px; border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: 8px; background: var(--bgColor-muted, #f6f8fa); }
+.deliveryVan-cow { left: calc(50vw + 170px); animation: deliveryVan-cow var(--show) both; }
+.deliveryVan-cow .cow { scale: -1 1; }
+.deliveryVan-cow .moo { animation: deliveryVan-moo var(--show) step-end both; }
+.deliveryVan-crate {
+  left: calc(50vw - 100px);
+  padding: 2px 10px;
+  border: 1px solid var(--borderColor-attention-emphasis, #9a6700);
+  border-radius: 6px;
+  background: var(--bgColor-attention-muted, #fff8c5);
+  color: var(--fgColor-default, #1f2328);
+  font: 600 12px/1.4 ${SANS};
+  white-space: nowrap;
+  animation: deliveryVan-crate var(--show) both;
+}
+@keyframes deliveryVan-drive {
+  0% { transform: translateX(var(--offstage-left)); animation-timing-function: ease-out; }
+  20%, 80% { transform: translateX(calc(50vw - 300px)); animation-timing-function: ease-in; }
+  100% { transform: translateX(var(--offstage-right)); }
+}
+@keyframes deliveryVan-cow { 0%, 22% { opacity: 0; transform: translateX(-120px); } 30%, 72% { opacity: 1; transform: none; } 78%, 100% { opacity: 0; transform: translateX(-120px); } }
+@keyframes deliveryVan-crate { 0%, 34% { opacity: 0; transform: translateY(-30px); } 40%, 94% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes deliveryVan-moo { 0%, 38% { opacity: 0; } 40%, 72% { opacity: 1; } 74%, 100% { opacity: 0; } }
+`,
+  build: (moo, crate) => [
+    actor("deliveryVan", art(String.raw` _________________
+| UDDER UPDATES   |\___
+|  [::]  bot  ->  |  __\
+'-(o)----------(o)-----'`)),
+    actor("deliveryVan-crate", el("span", {}, `📦 ${crate}`)),
+    actor("deliveryVan-cow", bubble(moo), cowBody({ muzzle: el("span", {}, "[__]") })),
+  ],
+};
+
 /** The shows that greet a pull request on arrival, or celebrate a merge in place of a trick, by the moment's name. */
 export const PULL_SHOWS = {
   demolition,
@@ -678,4 +786,8 @@ export const PULL_SHOWS = {
   panic,
   rooster,
   newYear,
+  /** Her line, then the crate's label, as {@link crateLabel} writes it. */
+  deliveryVan,
+  /** Her line, then the signs of the tower, bottom first, as {@link towerSigns} writes them. */
+  stackTower,
 };

@@ -1,6 +1,7 @@
 import { type CowLook, type CowShow, type CowTrick, lineFor, pickTrick } from "../core/cow";
 import { type ConflictLines, conflictLinesFor, type CowApproval, type CowConflict, type CowHaul, isConflict } from "../core/cow-families";
 import type { CowRank } from "../core/cow-dex";
+import { TOWER_HERE } from "../core/cow-cues";
 import { WatchTimer } from "../core/watch-timer";
 import type { Show } from "./cow-parts";
 import { APPROVAL_SHOWS } from "./cow-approval-shows";
@@ -289,6 +290,14 @@ export class MergeCow {
     }
     if (name === "milkBar" || name === "funeral") {
       this.show(name, [moo, name === "milkBar" ? "3" : "feature/my-branch"]);
+      return;
+    }
+    if (name === "deliveryVan") {
+      this.show(name, [moo, "bump left-pad from 1.0.0 to 1.0.1"]);
+      return;
+    }
+    if (name === "stackTower") {
+      this.show(name, [moo, "#1 the schema", `${TOWER_HERE}#2 the api`, "#3 the tests"]);
       return;
     }
     if (name === "treadmill") {

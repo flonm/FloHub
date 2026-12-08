@@ -69,7 +69,7 @@ query ($owner: String!, $name: String!, $number: Int!) {
       headRefOid
       headRefName
       id
-      author { login }
+      author { __typename login }
       viewerCanUpdate
       additions
       deletions

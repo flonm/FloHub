@@ -19,15 +19,32 @@ import { deriveReviewers, type DismissedVerdict, type Reviewer } from "./core/re
 import { type AskTarget, chordHints, type CopyTarget, createShortcutMatcher, githubStackKey, isMac, type ReviewEvent, shortcutHelp } from "./core/shortcuts";
 import type { Overview, VersionPatch } from "./api/github";
 import { readCachedOverview } from "./api/overview-cache";
-import { overviewTurnInput, repliesAwaiting, type Turn, whoseTurn } from "./core/turn";
+import { isBot, overviewTurnInput, repliesAwaiting, type Turn, whoseTurn } from "./core/turn";
 import { type ProgressCounts, roughProgress } from "./core/addressed";
 import { nameList, pokeMessage, rangeFileStats, type StandingVerdict, staleReviewers, standingVerdict, unseenRange, VERSIONS_PARAM, versionsRangeUrl, waitingReviewers } from "./core/since-review";
 import { interdiff } from "./core/interdiff";
-import { deriveStack } from "./core/stack";
+import { deriveStack, type StackView } from "./core/stack";
 import { Toast } from "./ui/toast";
 import { type CowMoment, type CowShow, KONAMI, konamiStep, lineFor, lookOf, showLabel } from "./core/cow";
 import { conflictLinesFor, type CowApproval, type CowConflict, type CowHaul, pickApproval, pickConflict, pickHaul } from "./core/cow-families";
-import { aheadInQueue, arrivalMoment, carryFacts, conflictDue, type CowFacts, cowFactsOf, cowNews, countNits, dayOf, greetingFor, mergeMoment, newsCow } from "./core/cow-cues";
+import {
+  aheadInQueue,
+  arrivalMoment,
+  carryFacts,
+  conflictDue,
+  type CowFacts,
+  cowFactsOf,
+  cowNews,
+  countNits,
+  crateLabel,
+  dayOf,
+  greetingFor,
+  markTower,
+  mergeMoment,
+  newsCow,
+  towerMark,
+  towerSigns,
+} from "./core/cow-cues";
 import { DEX_KEY, dexFrom, firstMythic, rankOf, readDex, recordShow } from "./core/cow-dex";
 import { FUN_KEY, funFrom, readFun } from "./core/fun";
 import { MergeCow, type ShowLines, type ShowName } from "./ui/merge-cow";
@@ -129,7 +146,7 @@ let lastApproval: CowApproval | undefined;
 /** The pull request as GitHub last said, fresh, never from the cache: the cows only come for what GitHub just said. */
 let freshPull: { key: string; overview: Overview } | null = null;
 /** The night the night-shift cow last came, and the day the viewer last watched a merge, kept in local storage. */
-let cowDays: { night: string | null; merge: string | null } = { night: null, merge: null };
+let cowDays: { night: string | null; merge: string | null; towers: string[] } = { night: null, merge: null, towers: [] };
 const COW_DAYS_KEY = "cowDays";
 /** How many keys of the Konami code the viewer typed in a row. */
 let konami = 0;
@@ -465,7 +482,7 @@ function moo(): void {
   const running = open && facts.checks === "running";
   cow.treadmill(running, lineFor(running ? "treadmill" : "treadmillDone", Math.random()), (corner) => witness(corner));
   if (greet) {
-    greetPull(raw, facts);
+    greetPull(raw, facts, ready.stack);
     return;
   }
   if (conflict) {
@@ -535,11 +552,15 @@ function say(moment: OneLineShow, watched?: () => void): void {
 }
 
 /** A moment on the stage whose show takes only what its cow says. */
-type OneLineShow = Exclude<CowMoment, "funeral" | "milkBar" | "hammock" | "mailPile" | "treadmill" | "treadmillDone">;
+type OneLineShow = Exclude<CowMoment, "funeral" | "milkBar" | "deliveryVan" | "stackTower" | "hammock" | "mailPile" | "treadmill" | "treadmillDone">;
 
 /** Sends the one cow that greets a pull request the viewer just opened, if it calls for one. */
-function greetPull(raw: NonNullable<NonNullable<Overview["repository"]>["pullRequest"]>, facts: CowFacts): void {
+function greetPull(raw: NonNullable<NonNullable<Overview["repository"]>["pullRequest"]>, facts: CowFacts, stack: StackView): void {
+  if (!current) return;
   const now = new Date();
+  // The stack's tower stands once a day for each stack.
+  const tower = stack.number === null ? null : towerMark(`${current.owner}/${current.repo}`, stack.number, now);
+  const signs = tower && !cowDays.towers.includes(tower) ? towerSigns(stack) : [];
   const texts = [...raw.reviews.nodes.map((review) => review.bodyText), ...(raw.comments?.nodes ?? []).map((comment) => comment.bodyText)];
   const moment = arrivalMoment(
     {
@@ -549,6 +570,8 @@ function greetPull(raw: NonNullable<NonNullable<Overview["repository"]>["pullReq
       deletions: raw.deletions ?? null,
       createdAt: raw.createdAt,
       nits: countNits(texts.filter((text) => text !== undefined)),
+      tower: signs,
+      bot: raw.author ? isBot(raw.author.login, raw.author.__typename) : false,
     },
     now.getTime(),
   );
@@ -567,6 +590,16 @@ function greetPull(raw: NonNullable<NonNullable<Overview["repository"]>["pullReq
     }
     case "milkBar": {
       queueCows(facts);
+      break;
+    }
+    case "deliveryVan": {
+      act(show, [lineFor(show, Math.random()), crateLabel(raw.title)]);
+      break;
+    }
+    case "stackTower": {
+      act(show, [lineFor(show, Math.random()), ...signs], false, () => {
+        if (tower) saveCowDays({ ...cowDays, towers: markTower(cowDays.towers, tower) });
+      });
       break;
     }
     case "nightShift":
@@ -640,10 +673,17 @@ function witness(name: CowShow, merge = false): void {
 /** @param stored What local storage holds under the cow days' key. @returns The days it names. */
 function cowDaysFrom(stored: unknown): typeof cowDays {
   const days = (stored ?? {}) as Partial<typeof cowDays>;
-  return { night: typeof days.night === "string" ? days.night : null, merge: typeof days.merge === "string" ? days.merge : null };
+  return {
+    night: typeof days.night === "string" ? days.night : null,
+    merge: typeof days.merge === "string" ? days.merge : null,
+    towers: Array.isArray(days.towers) ? days.towers.filter((mark) => typeof mark === "string") : [],
+  };
 }
 
-/** @param days When the night-shift cow last came and the viewer last watched a merge, kept for the next page. */
+/**
+ * @param days When the night-shift cow last came, the viewer last watched a merge, and which stacks' towers stood
+ *   today, kept for the next page.
+ */
 function saveCowDays(days: typeof cowDays): void {
   cowDays = days;
   void chrome.storage.local.set({ [COW_DAYS_KEY]: days });

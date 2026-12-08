@@ -190,6 +190,8 @@ export const MOMENTS = moments({
   debutante: { label: "The debutante", lines: ["Ready for review, darling.", "No photos, please.", "Hello, reviewers.", "Draft no more."] },
   funeral: { label: "The funeral", lines: ["It had so much potential.", "Gone too soon.", "Rest in main. Oh wait.", "*sniff*"] },
   stork: { label: "The stork", lines: ["It's a feature!", "Special delivery.", "Congratulations!", "Merged by a friend."] },
+  deliveryVan: { label: "The delivery van", lines: ["Your udder update has arrived.", "Sign here, please.", "Fresh from the registry.", "Handle with care."] },
+  stackTower: { label: "The stack tower", lines: ["We're a stack!", "Hold still down there!", "Don't look down.", "Layer by layer."] },
   hammock: { label: "Hammock", lines: ["Inbox zero. The merge cow is proud of you.", "Nothing to review. Hammock time.", "Coconut break."] },
   mailPile: { label: "Buried in mail", lines: ["Moo… help.", "So many reviews.", "Send cookies.", "I'm under here."] },
 });

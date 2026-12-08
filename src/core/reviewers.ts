@@ -21,7 +21,7 @@ export interface RawTeam {
 }
 
 export interface RawPullRequest {
-  author: { login: string } | null;
+  author: { __typename?: string; login: string } | null;
   viewerCanUpdate: boolean;
   reviewRequests: { nodes: { requestedReviewer: RawActor | RawTeam | null }[] };
   reviews: {

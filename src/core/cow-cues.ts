@@ -1,5 +1,6 @@
 import type { CowMoment } from "./cow";
 import type { PullState } from "./pull-state";
+import type { StackView } from "./stack";
 
 /** Where a pull request stands, as far as the cows care: what they come for when it changes. */
 export interface CowFacts {
@@ -33,6 +34,73 @@ export interface CowArrival {
   createdAt: string;
   /** How many of its reviews and comments call something a nit. */
   nits: number;
+  /**
+   * The signs of the stack's tower, bottom first, as {@link towerSigns} writes them: one for each layer of the stack
+   * it is in. Empty when it is in no stack, or when the tower already stood for this stack today.
+   */
+  tower: readonly string[];
+  /** Whether a bot opened it, like Dependabot or Renovate. */
+  bot: boolean;
+}
+
+/** How many cows the stack's tower holds at the most, the ones around the pull request the viewer opened. */
+export const TOWER_MAX = 5;
+
+/** What starts the sign of the layer the viewer opened, which is the cow that speaks. */
+export const TOWER_HERE = "▸ ";
+
+/** What ends the sign of a layer already merged, the cow that trots off the bottom of the tower. */
+export const TOWER_MERGED = " ✓ merged";
+
+/**
+ * @param stack The stack the pull request is in, as the bar derives it.
+ * @returns The signs of its tower, one per cow, bottom first: every open layer, and under them the last one merged,
+ *   which trots off; at most {@link TOWER_MAX}, kept around the layer the viewer opened, which is marked. Empty for a
+ *   pull request in no stack, or a stack with fewer than two open layers.
+ */
+export function towerSigns(stack: StackView): string[] {
+  if (stack.number === null) return [];
+  const layers = stack.entries.toSorted((a, b) => a.position - b.position);
+  const open = layers.filter((layer) => !layer.merged);
+  if (open.length < 2) return [];
+  const tower = [...layers.filter((layer) => layer.merged).slice(-1), ...open];
+  const here = Math.max(0, tower.findIndex((layer) => layer.current));
+  const start = Math.max(0, Math.min(here - 2, tower.length - TOWER_MAX));
+  return tower
+    .slice(start, start + TOWER_MAX)
+    .map((layer) => `${layer.current ? TOWER_HERE : ""}#${layer.number} ${layer.title}${layer.merged ? TOWER_MERGED : ""}`);
+}
+
+/**
+ * @param repo The repository, as owner/name.
+ * @param stack The stack's number.
+ * @param now The viewer's local time.
+ * @returns The mark that the stack's tower stood today, so it stands once a day for each stack.
+ */
+export function towerMark(repo: string, stack: number, now: Date): string {
+  return `${dayOf(now)} ${repo}#${stack}`;
+}
+
+/**
+ * @param marks The marks of the towers that stood, as {@link towerMark} writes them.
+ * @param mark The tower that just stood.
+ * @returns The marks of today's towers, this one among them; earlier days' are dropped.
+ */
+export function markTower(marks: readonly string[], mark: string): string[] {
+  const today = `${mark.split(" ", 1)[0]} `;
+  return [...marks.filter((kept) => kept.startsWith(today) && kept !== mark), mark];
+}
+
+/** How long a crate's label gets, in characters, before it is cut short. */
+const CRATE_LENGTH = 44;
+
+/**
+ * @param title The bot's pull request's title, like "chore(deps): bump lodash from 4.17.20 to 4.17.21".
+ * @returns What the delivery van's crate says: the title without its conventional prefix, cut short if long.
+ */
+export function crateLabel(title: string): string {
+  const bare = title.replace(/^\w+(?:\([^)]*\))?!?:\s*/u, "");
+  return bare.length > CRATE_LENGTH ? `${bare.slice(0, CRATE_LENGTH - 1)}…` : bare;
 }
 
 /** The fields of GitHub's pull request the facts come from. */
@@ -155,7 +223,10 @@ export function cowNews(previous: CowFacts | undefined, next: CowFacts | undefin
  * A moment that greets a pull request on arrival. A merge conflict brings one of the conflict cows, and a huge diff one
  * of the haul cows, by the names of the first of each.
  */
-export type ArrivalMoment = "conflict" | "fridge" | Extract<CowMoment, "timeMachine" | "demolition" | "minimalist" | "cobweb" | "salon" | "milkBar">;
+export type ArrivalMoment =
+  | "conflict"
+  | "fridge"
+  | Extract<CowMoment, "timeMachine" | "demolition" | "minimalist" | "cobweb" | "salon" | "deliveryVan" | "stackTower" | "milkBar">;
 
 /**
  * @param facts Where the pull request stands.
@@ -229,6 +300,8 @@ export function arrivalMoment(arrival: CowArrival, now: number): ArrivalMoment |
     ["minimalist", known && changed > 0 && added <= 1 && deleted <= 1],
     ["cobweb", now - Date.parse(arrival.createdAt) >= STALE_MS],
     ["salon", arrival.nits >= NITS],
+    ["deliveryVan", arrival.bot],
+    ["stackTower", arrival.tower.length > 0],
     ["milkBar", facts.inMergeQueue],
   ];
   return due.find(([, happens]) => happens)?.[0] ?? null;

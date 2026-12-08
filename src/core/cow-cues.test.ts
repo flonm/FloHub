@@ -9,6 +9,7 @@ import {
   cowFactsOf,
   cowNews,
   countNits,
+  crateLabel,
   dayOf,
   greetingFor,
   mergeMoment,
@@ -16,8 +17,14 @@ import {
   newsCow,
   nightOf,
   type RawCowPull,
+  markTower,
   STALE_MS,
+  TOWER_HERE,
+  TOWER_MERGED,
+  towerMark,
+  towerSigns,
 } from "./cow-cues";
+import type { StackEntry, StackView } from "./stack";
 
 const OPEN: CowFacts = { state: "open", inMergeQueue: false, conflict: false, checks: "passed", verdict: null, unresolved: 0, queuePosition: null };
 
@@ -199,7 +206,7 @@ describe("the greeting", () => {
 
 describe("the cow that greets a pull request", () => {
   const NOW = Date.parse("2026-12-01T12:00:00Z");
-  const ARRIVAL: CowArrival = { facts: OPEN, title: "Add a thing", additions: 40, deletions: 10, createdAt: "2026-11-30T12:00:00Z", nits: 0 };
+  const ARRIVAL: CowArrival = { facts: OPEN, title: "Add a thing", additions: 40, deletions: 10, createdAt: "2026-11-30T12:00:00Z", nits: 0, tower: [], bot: false };
 
   /** @param changes What differs from an ordinary open pull request. @returns The moment that greets it. */
   const greet = (changes: Partial<CowArrival>): ReturnType<typeof arrivalMoment> => arrivalMoment({ ...ARRIVAL, ...changes }, NOW);
@@ -227,6 +234,13 @@ describe("the cow that greets a pull request", () => {
     ["a merged revert", { facts: facts({ state: "merged" }), title: 'Revert "x"' }, null],
     ["a closed huge one", { facts: facts({ state: "closed" }), additions: 3000 }, null],
     ["a draft revert", { facts: facts({ state: "draft" }), title: 'Revert "x"' }, "timeMachine"],
+    ["one a bot opened", { bot: true }, "deliveryVan"],
+    ["a bot's conflicting one", { bot: true, facts: facts({ conflict: true }) }, "conflict"],
+    ["a bot's huge one", { bot: true, additions: 3000 }, "fridge"],
+    ["a layer of a stack", { tower: ["#1 schema", "▸ #2 api"] }, "stackTower"],
+    ["a stacked revert", { tower: ["#1 schema", "▸ #2 api"], title: 'Revert "x"' }, "timeMachine"],
+    ["a stacked one with three nits", { tower: ["#1 schema", "▸ #2 api"], nits: 3 }, "salon"],
+    ["a stacked one in the merge queue", { tower: ["#1 schema", "▸ #2 api"], facts: facts({ inMergeQueue: true }) }, "stackTower"],
   ])("%s gets %p", (_, changes, moment) => {
     expect(greet(changes)).toBe(moment);
   });
@@ -240,6 +254,88 @@ describe("the cow that greets a pull request", () => {
     ["", 0],
   ])("%p counts as %p nits", (text, nits) => {
     expect(countNits([text])).toBe(nits);
+  });
+});
+
+/** @param position Its place, from 1 at the base. @param changes What differs. @returns A layer of the stack. */
+function layer(position: number, changes: Partial<StackEntry> = {}): StackEntry {
+  return {
+    number: 100 + position,
+    title: `layer ${position}`,
+    url: `https://github.com/o/r/pull/${100 + position}`,
+    position,
+    tone: "neutral",
+    label: "Review required",
+    detail: null,
+    merged: false,
+    current: false,
+    resolvedThreads: 0,
+    totalThreads: 0,
+    lastActivity: "2026-12-01T12:00:00Z",
+    ...changes,
+  };
+}
+
+/** @param layers The layers, any order. @returns A stack of them, numbered 7. */
+function stack(layers: StackEntry[], number: number | null = 7): StackView {
+  return {
+    number,
+    baseRefName: "main",
+    entries: layers.toSorted((a, b) => b.position - a.position),
+    currentPosition: layers.find((entry) => entry.current)?.position ?? 1,
+    size: layers.length,
+  };
+}
+
+describe("the stack tower", () => {
+  test("a stack of three stands bottom first, the opened layer marked", () => {
+    expect(towerSigns(stack([layer(1), layer(2, { current: true }), layer(3)]))).toEqual(["#101 layer 1", `${TOWER_HERE}#102 layer 2`, "#103 layer 3"]);
+  });
+
+  test("a pull request in no stack gets no tower", () => {
+    expect(towerSigns(stack([layer(1, { current: true })], null))).toEqual([]);
+  });
+
+  test("one open layer left over merged ones gets no tower", () => {
+    expect(towerSigns(stack([layer(1, { merged: true }), layer(2, { current: true })]))).toEqual([]);
+  });
+
+  test("only the last merged layer stands under the open ones, to trot off", () => {
+    expect(towerSigns(stack([layer(1, { merged: true }), layer(2, { merged: true }), layer(3, { current: true }), layer(4)]))).toEqual([
+      `#102 layer 2${TOWER_MERGED}`,
+      `${TOWER_HERE}#103 layer 3`,
+      "#104 layer 4",
+    ]);
+  });
+
+  test.each<[string, number, number[]]>([
+    ["the bottom of eight", 1, [1, 2, 3, 4, 5]],
+    ["the middle of eight", 5, [3, 4, 5, 6, 7]],
+    ["the top of eight", 8, [4, 5, 6, 7, 8]],
+  ])("a stack taller than five keeps five around %s", (_, here, kept) => {
+    const layers = Array.from({ length: 8 }, (_slot, index) => layer(index + 1, { current: index + 1 === here }));
+    expect(towerSigns(stack(layers)).map((sign) => Number(/#(\d+)/u.exec(sign)?.[1]) - 100)).toEqual(kept);
+  });
+
+  test("a tower stands once a day for each stack", () => {
+    const monday = towerMark("o/r", 7, new Date(2026, 11, 7, 9, 0));
+    const tuesday = towerMark("o/r", 7, new Date(2026, 11, 8, 9, 0));
+    const marks = markTower(markTower([], monday), towerMark("o/r", 8, new Date(2026, 11, 7, 10, 0)));
+    expect(marks).toEqual(["2026-12-07 o/r#7", "2026-12-07 o/r#8"]);
+    expect(marks.includes(tuesday)).toBe(false);
+    expect(markTower(marks, tuesday)).toEqual(["2026-12-08 o/r#7"]);
+    expect(markTower(marks, monday)).toEqual(["2026-12-07 o/r#8", "2026-12-07 o/r#7"]);
+  });
+});
+
+describe("the delivery van", () => {
+  test.each<[string, string]>([
+    ["chore(deps): bump lodash from 4.17.20 to 4.17.21", "bump lodash from 4.17.20 to 4.17.21"],
+    ["build(deps-dev)!: bump typescript to 6", "bump typescript to 6"],
+    ["Update dependency eslint to v10", "Update dependency eslint to v10"],
+    ["chore(deps): update all non-major dependencies to their latest versions", "update all non-major dependencies to their …"],
+  ])("%p's crate says %p", (title, label) => {
+    expect(crateLabel(title)).toBe(label);
   });
 });
 

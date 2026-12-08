@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { askedHow, overviewTurnInput, repliesAwaiting, toTurnThread, type TurnInput, type TurnThread, whoseTurn } from "./turn";
+import { askedHow, isBot, overviewTurnInput, repliesAwaiting, toTurnThread, type TurnInput, type TurnThread, whoseTurn } from "./turn";
 
 const REVIEWED = "2026-10-11T09:00:00Z";
 const BEFORE = "2026-10-10T09:00:00Z";
@@ -226,5 +226,16 @@ describe("askedHow", () => {
     ["no requests in the timeline: a first one", [], REVIEWED, "requested"],
   ] as const)("%s", (_, requests, reviewedAt, asked) => {
     expect(askedHow([...requests], new Set(["me", "octo-org/core"]), reviewedAt)).toBe(asked);
+  });
+});
+
+describe("telling a bot", () => {
+  test.each<[string, string, string | undefined, boolean]>([
+    ["GraphQL names a bot by its type, its login without [bot]", "dependabot", "Bot", true],
+    ["REST names one by the [bot] on its login", "renovate[bot]", undefined, true],
+    ["a person", "octocat", "User", false],
+    ["a person, the type not fetched", "octocat", undefined, false],
+  ])("%s", (_name, login, typename, bot) => {
+    expect(isBot(login, typename)).toBe(bot);
   });
 });
