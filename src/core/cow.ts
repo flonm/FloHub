@@ -172,6 +172,8 @@ export const MOMENTS = moments({
   vet: { label: "The vet", lines: ["It's the flaky test again.", "Say moo. Hmm.", "Have you tried rerunning it?", "Red. Very red."] },
   cured: { label: "Cured", lines: ["I'm cured!", "It was just a flaky test.", "Green again!", "The vet is a genius."] },
   treadmill: { label: "Treadmill", lines: ["Waiting for CI…", "Still running…", "Cardio for checks.", "Huff. Puff."] },
+  /** Five minutes on the treadmill and the checks still run: she gives up on it for a deckchair beside it. */
+  deckchair: { label: "Deckchair", lines: ["Wake me when it's green.", "Five minutes is enough cardio.", "I'll wait here.", "Zzz…"] },
   /** The checks are done, and she falls off the treadmill, worn out. */
   treadmillDone: { label: "Off the treadmill", lines: ["Huff… puff… done.", "Checks done. So am I.", "Never again.", "Leg day: over."] },
   judge: { label: "The judge", lines: ["Objection. Line 42.", "Changes requested. Court adjourned.", "Guilty of a missing test.", "Sustained."] },

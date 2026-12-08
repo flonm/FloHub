@@ -238,6 +238,8 @@ export const Vet: Story = { args: { show: "vet" } };
 export const Cured: Story = { args: { show: "cured" } };
 /** Checks running: she jogs on a treadmill in the corner, round after round; M O O sends her off until the next run. */
 export const Treadmill: Story = { args: { show: "treadmill" } };
+/** Five minutes on the treadmill and the checks still run: she lies in a deckchair beside it until they are done. */
+export const Deckchair: Story = { args: { show: "deckchair" } };
 /** The checks finished: she falls off the treadmill, worn out. */
 export const TreadmillDone: Story = { args: { show: "treadmillDone" } };
 /** Changes requested: the judge bangs the gavel. */

@@ -143,8 +143,11 @@ pre {
 @keyframes blink-shut { 0% { opacity: 0; } 42% { opacity: 1; } 44% { opacity: 0; } 54% { opacity: 1; } 56% { opacity: 0; } }
 `;
 
-/** How long she runs on the treadmill, at the most, before she gives up on checks that don't finish. */
+/** How long she stays in the corner, at the most, before she gives up on checks that don't finish. */
 const TREADMILL_MAX_MS = 15 * 60_000;
+
+/** How long the viewer watches her run on the treadmill before she gives up on it for a deckchair beside it. */
+const DECKCHAIR_MS = 5 * 60_000;
 
 /** @returns Whether the viewer asked for reduced motion, which keeps the corner away. */
 function reducedMotion(): boolean {
@@ -178,6 +181,8 @@ export class MergeCow {
   private treadmillTimer: ReturnType<typeof setTimeout> | undefined;
   /** Ends a replay of the treadmill after two laps the viewer saw. */
   private replayTimer: WatchTimer | undefined;
+  /** Moves her from the treadmill to the deckchair once the viewer watched her run long enough. */
+  private deckchairTimer: WatchTimer | undefined;
   /** The animations {@link hold} paused while the viewer was away, which it plays on once they are back. */
   private readonly held = new Set<Animation>();
   /** The trick she performed last, which she doesn't repeat. */
@@ -198,10 +203,12 @@ export class MergeCow {
       this.hold("corner", this.cornerTimer);
       if (watching()) {
         this.replayTimer?.resume();
+        this.deckchairTimer?.resume();
         // What is still held belonged to a show that left the page while the viewer was away.
         this.held.clear();
       } else {
         this.replayTimer?.pause();
+        this.deckchairTimer?.pause();
       }
     });
   }
@@ -300,6 +307,13 @@ export class MergeCow {
       this.show(name, [moo, "#1 the schema", `${TOWER_HERE}#2 the api`, "#3 the tests"]);
       return;
     }
+    if (name === "deckchair") {
+      // She lies in the deckchair two rounds, then the corner clears.
+      this.endCorner();
+      this.render(name, [moo]);
+      this.replayTimer = new WatchTimer(2 * SHOWS.deckchair.ms, () => this.clear("corner"), watching());
+      return;
+    }
     if (name === "treadmill") {
       // The treadmill loops in the corner while checks run; here she runs two rounds, then falls off.
       this.treadmill(true, moo);
@@ -314,31 +328,61 @@ export class MergeCow {
   }
 
   /**
-   * Keeps her on the treadmill in the corner while the checks run, and lets her fall off once they are done.
+   * Keeps her on the treadmill in the corner while the checks run, and lets her fall off once they are done. After
+   * five minutes the viewer watched her run, she gives up on it and lies in a deckchair beside it instead; once the
+   * checks are done, she leaves the deckchair without a fall.
    * @param running Whether the checks are running.
    * @param moo What she says: on the treadmill while they run, falling off once they are done.
-   * @param watched Called with the show in the corner once the viewer saw it: a whole lap on the treadmill, or her
-   *   fall to its end. Never for a viewer who asked for reduced motion, who doesn't see the corner.
+   * @param watched Called with the show in the corner once the viewer saw it: a whole lap on the treadmill, a whole
+   *   round in the deckchair, or her fall to its end. Never for a viewer who asked for reduced motion, who doesn't see
+   *   the corner.
    */
-  treadmill(running: boolean, moo: string, watched?: (show: "treadmill" | "treadmillDone") => void): void {
+  treadmill(running: boolean, moo: string, watched?: (show: "treadmill" | "deckchair" | "treadmillDone") => void): void {
     const on = this.shadow.querySelector<HTMLElement>(".corner")?.dataset.show;
     if (running) {
-      // A check that never reports would keep her running for good; after a while she gives up until the next run.
-      if (on === "treadmill" || this.benched) return;
+      // A check that never reports would keep her in the corner for good; after a while she gives up until the next run.
+      if (on === "treadmill" || on === "deckchair" || this.benched) return;
       this.endCorner();
       this.render("treadmill", [moo]);
       this.cornerTimer = this.run("corner", SHOWS.treadmill.ms, () => {
         if (!reducedMotion()) watched?.("treadmill");
       });
+      this.deckchairTimer = new WatchTimer(DECKCHAIR_MS, () => this.deckchair(watched), watching());
       this.treadmillTimer = setTimeout(() => {
         this.benched = true;
-        this.fallOff(lineFor("treadmillDone", Math.random()));
+        this.leaveCorner(lineFor("treadmillDone", Math.random()));
       }, TREADMILL_MAX_MS);
       return;
     }
     this.benched = false;
-    if (on !== "treadmill") return;
-    this.fallOff(moo, () => watched?.("treadmillDone"));
+    this.leaveCorner(moo, () => watched?.("treadmillDone"));
+  }
+
+  /**
+   * Moves her from the treadmill to the deckchair beside it, where she stays until the checks are done.
+   * @param watched Called with "deckchair" once the viewer saw a whole round of her in it.
+   */
+  private deckchair(watched?: (show: "deckchair") => void): void {
+    this.cornerTimer?.cancel();
+    this.deckchairTimer = undefined;
+    this.render("deckchair", [lineFor("deckchair", Math.random())]);
+    this.cornerTimer = this.run("corner", SHOWS.deckchair.ms, () => {
+      if (!reducedMotion()) watched?.("deckchair");
+    });
+  }
+
+  /**
+   * Takes her out of the corner: off the treadmill with a fall, or out of the deckchair without one.
+   * @param moo What she says, falling off the treadmill.
+   * @param watched Called once the viewer saw her fall to its end.
+   */
+  private leaveCorner(moo: string, watched?: () => void): void {
+    const on = this.shadow.querySelector<HTMLElement>(".corner")?.dataset.show;
+    if (on === "treadmill") this.fallOff(moo, watched);
+    else if (on === "deckchair") {
+      this.endCorner();
+      this.clear("corner");
+    }
   }
 
   /**
@@ -419,12 +463,14 @@ export class MergeCow {
     }
   }
 
-  /** Ends the show in the corner and the treadmill's time limit, without clearing the corner. */
+  /** Ends the show in the corner, the move to the deckchair and the treadmill's time limit, without clearing the corner. */
   private endCorner(): void {
     this.cornerTimer?.cancel();
     this.cornerTimer = undefined;
     this.replayTimer?.cancel();
     this.replayTimer = undefined;
+    this.deckchairTimer?.cancel();
+    this.deckchairTimer = undefined;
     clearTimeout(this.treadmillTimer);
   }
 
