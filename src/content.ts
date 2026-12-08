@@ -334,7 +334,8 @@ async function restoreSettings(): Promise<void> {
   pokes = (stored.pokes as Record<string, number> | undefined) ?? {};
   update({ stackCollapsed, ...(current && { pokedAt: pokedAtFor(current) }) });
   cowsReady = true;
-  launchRelease(parseReleaseRef(location.href));
+  // The cows that waited for the settings, the ship and the hiding cow, may come now.
+  schedule();
 }
 
 function sync(): void {
@@ -382,7 +383,8 @@ function sync(): void {
   alignInline();
   viewedTree.sync(ref);
   highlights.sync(ref);
-  hidingCow.sync(document, fun && isWholeFilesTab(location.pathname) ? pullKey(ref) : null, Math.random);
+  // She waits for the stored settings: until they are read, fun mode only seems on.
+  hidingCow.sync(document, fun && cowsReady && isWholeFilesTab(location.pathname) ? pullKey(ref) : null, Math.random);
   syncVersions(ref);
   updateVisibility();
 }
@@ -463,7 +465,11 @@ function isInlineInView(): boolean {
 
 function setFun(on: boolean): void {
   fun = on;
-  if (!on) cow.stop();
+  if (!on) {
+    cow.stop();
+    // She goes at once, not only when the page next changes.
+    hidingCow.sync(document, null, Math.random);
+  }
   toast.fun = on;
   render();
 }
