@@ -127,7 +127,10 @@ export const Loading: Story = { render: () => mount({ inbox: null, problem: null
 /** Fun mode: the sections and the chips joke, the tooltips keep the facts. */
 export const EverySectionFun: Story = { render: () => mount({ inbox: ready(), problem: null, fun: true }, []) };
 
-/** Fun mode with nothing to do: the merge cow is proud. */
+/** Fun mode with the viewer's own pull requests all passing: the sun shines above the hungry cow. */
+export const SunnyFun: Story = { render: () => mount({ inbox: ready({ mine: MINE.slice(1) }), problem: null, fun: true }) };
+
+/** Fun mode with nothing to do: the merge cow is fed. */
 export const EmptyFun: Story = {
   render: () => mount({ inbox: ready({ review: [], waiting: [], mine: [], other: [] }), problem: null, fun: true }),
 };

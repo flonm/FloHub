@@ -196,8 +196,11 @@ export const MOMENTS = moments({
   stackTower: { label: "The stack tower", lines: ["We're a stack!", "Hold still down there!", "Don't look down.", "Layer by layer."] },
   shipLaunch: { label: "The ship launch", lines: ["I name this ship…", "Bon voyage!", "Anchors aweigh!", "May she ship well."] },
   hideAndSeek: { label: "Hide and seek", lines: ["You found me!", "Shh, I was reviewing.", "Tag, you're it.", "Moo. Busted."] },
-  hammock: { label: "Hammock", lines: ["Inbox zero. The merge cow is proud of you.", "Nothing to review. Hammock time.", "Coconut break."] },
-  mailPile: { label: "Buried in mail", lines: ["Moo… help.", "So many reviews.", "Send cookies.", "I'm under here."] },
+  feedMe: { label: "Feed me", lines: ["Feed me reviews.", "Is that a review? For me?", "My tummy rumbles.", "Snack time?"] },
+  fed: { label: "The fed cow", lines: ["Inbox zero. Burp.", "Full. Thank you.", "Couldn't eat another review.", "Nap time."] },
+  sunny: { label: "Sunny weather", lines: ["Sunny over the pasture."] },
+  hammock: { label: "Hammock", lines: ["Inbox zero. The merge cow is proud of you.", "Nothing to review. Hammock time.", "Coconut break."], retired: true },
+  mailPile: { label: "Buried in mail", lines: ["Moo… help.", "So many reviews.", "Send cookies.", "I'm under here."], retired: true },
 });
 
 /**
@@ -216,6 +219,8 @@ interface Trick {
 interface Moment {
   label: string;
   lines: Lines;
+  /** It doesn't come any more, so the collection keeps its card only for those who found it. */
+  retired?: true;
 }
 
 /** @param table The tricks by name. @returns The same table, its names kept as a type and its tricks checked. */
@@ -263,6 +268,13 @@ export function rarityOf(name: CowShow): Rarity {
   if (!isTrick(name)) return "common";
   const trick: Trick = TRICKS[name];
   return trick.rarity ?? ((trick.weight ?? 1) < 1 ? "rare" : "common");
+}
+
+/** @param name A show. @returns Whether it is a moment that doesn't come any more, kept only for those who found it. */
+export function isRetired(name: CowShow): boolean {
+  if (!isMoment(name)) return false;
+  const moment: Moment = MOMENTS[name];
+  return moment.retired ?? false;
 }
 
 /** @param name A name. @returns Whether it is anything a cow can show. */

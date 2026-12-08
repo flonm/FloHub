@@ -1,13 +1,13 @@
 import { describe, expect, test } from "bun:test";
-import { type CowShow, MOMENT_NAMES, rarityOf, TRICK_NAMES } from "./cow";
+import { type CowShow, isRetired, MOMENT_NAMES, rarityOf, TRICK_NAMES } from "./cow";
 import { APPROVAL_NAMES, CONFLICT_NAMES, HAUL_NAMES } from "./cow-families";
 import { BEARD_MERGES, BELL_MERGES, type CowDex, DEX_KEY, dexFrom, dexPages, firstMythic, rankOf, recordShow, witness } from "./cow-dex";
 
 const EMPTY: CowDex = { seen: {}, merges: 0 };
 
-/** @param names Shows. @returns The ones a page lists before they are found: all but the mythic ones. */
+/** @param names Shows. @returns The ones a page lists before they are found: all but the mythic and the retired ones. */
 function unhidden(names: readonly CowShow[]): CowShow[] {
-  return names.filter((name) => rarityOf(name) !== "mythic");
+  return names.filter((name) => rarityOf(name) !== "mythic" && !isRetired(name));
 }
 
 describe("the cow collection", () => {
@@ -69,7 +69,7 @@ describe("the cow collection", () => {
     expect(approvals!.found).toBe(1);
     expect(approvals!.hidden).toBe(true);
     expect(tricks!.cards.map((card) => card.name)).toEqual(unhidden(TRICK_NAMES));
-    expect(moments!.cards.map((card) => card.name)).toEqual(MOMENT_NAMES);
+    expect(moments!.cards.map((card) => card.name)).toEqual(unhidden(MOMENT_NAMES));
     expect(conflicts!.cards.map((card) => card.name)).toEqual(unhidden(CONFLICT_NAMES));
     expect(hauls!.cards.map((card) => card.name)).toEqual(unhidden(HAUL_NAMES));
     expect([tricks, moments, conflicts, hauls].map((page) => page?.found)).toEqual([1, 1, 1, 2]);
@@ -101,6 +101,17 @@ describe("the cow collection", () => {
     ["a mythic merge trick seen for the first time", "parade", 1, true],
   ])("%s is announced: %p", (_, show, count, announced) => {
     expect(firstMythic(show, count)).toBe(announced);
+  });
+
+  test("a retired moment keeps its card only for those who found it, and isn't hinted at for the rest", () => {
+    const [, fresh] = dexPages(EMPTY);
+    expect(fresh!.cards.map((card) => card.name)).not.toContain("hammock");
+    expect(fresh!.cards.map((card) => card.name)).not.toContain("mailPile");
+    expect(fresh!.hidden).toBe(false);
+    const [, found] = dexPages({ seen: { hammock: 3 }, merges: 0 });
+    expect(found!.cards.find((card) => card.name === "hammock")).toEqual({ name: "hammock", label: "Hammock", count: 3, rarity: "common" });
+    expect(found!.cards.map((card) => card.name)).not.toContain("mailPile");
+    expect(found!.found).toBe(1);
   });
 
   test("once every mythic card of a page is found, nothing is hidden on it", () => {

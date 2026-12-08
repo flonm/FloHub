@@ -1,4 +1,4 @@
-import { type CowShow, isShow, MOMENT_NAMES, rarityOf, showLabel, TRICK_NAMES } from "./cow";
+import { type CowShow, isRetired, isShow, MOMENT_NAMES, rarityOf, showLabel, TRICK_NAMES } from "./cow";
 import { APPROVAL_NAMES, CONFLICT_NAMES, HAUL_NAMES, type Rarity } from "./cow-families";
 
 /** The cow collection, in sync storage. */
@@ -114,7 +114,7 @@ export interface DexPage {
  * @param dex The collection.
  * @returns Its pages, every card in place, the ones not found yet without a name, so the viewer knows how many are
  *   left but not what they are. A mythic card not found yet isn't there at all; the page only says something is
- *   hidden on it.
+ *   hidden on it. A retired moment's card stays only for those who found it.
  */
 export function dexPages(dex: CowDex): DexPage[] {
   const card = (name: CowShow): DexCard => {
@@ -122,7 +122,8 @@ export function dexPages(dex: CowDex): DexPage[] {
     return { name, label: count > 0 ? showLabel(name) : null, count, rarity: rarityOf(name) };
   };
   const page = (title: string, names: readonly CowShow[]): DexPage => {
-    const all = names.map((name) => card(name));
+    // A retired card stays only for those who found it, and isn't hinted at: it can't be found any more.
+    const all = names.filter((name) => !isRetired(name) || (dex.seen[name] ?? 0) > 0).map((name) => card(name));
     const cards = all.filter((entry) => entry.rarity !== "mythic" || entry.count > 0);
     return { title, cards, found: cards.filter((entry) => entry.count > 0).length, hidden: cards.length < all.length };
   };
