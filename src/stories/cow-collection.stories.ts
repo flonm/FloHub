@@ -3,7 +3,7 @@ import { MOMENT_NAMES, TRICK_NAMES } from "../core/cow";
 import { APPROVAL_NAMES, CONFLICT_NAMES, HAUL_NAMES } from "../core/cow-families";
 import { BEARD_MERGES, BELL_MERGES, type CowDex } from "../core/cow-dex";
 import { renderCowDex } from "../ui/cow-dex-view";
-import { renderHammock, renderMailPile } from "../ui/inbox-cows";
+import { renderHungryCow, renderSunny } from "../ui/inbox-cows";
 import { MergeCow, playsOnStage } from "../ui/merge-cow";
 import { inOptions, inPopup } from "./shadow";
 
@@ -35,7 +35,7 @@ export const NothingFound: Story = { render: () => collection({ seen: {}, merges
 
 /** A few found, one of them the rare UFO, which shines. */
 export const SomeFound: Story = {
-  render: () => collection({ seen: { walk: 4, gallop: 2, abduction: 1, conflict: 3, vet: 2, treadmill: 9, hammock: 1, fridge: 2 }, merges: 7 }),
+  render: () => collection({ seen: { walk: 4, gallop: 2, abduction: 1, conflict: 3, vet: 2, treadmill: 9, fed: 1, fridge: 2 }, merges: 7 }),
 };
 
 /** A few approval cows found on their own page, the mythic Milky Way among them. */
@@ -69,8 +69,17 @@ export const AllFound: Story = {
 /** A hundred merges in: the gold bell. */
 export const GoldBell: Story = { render: () => collection({ seen: { walk: 60, rooster: 40, bull: 1 }, merges: BELL_MERGES }) };
 
-/** In fun mode, an empty inbox shows the merge cow on her hammock. */
-export const Hammock: Story = { render: () => inPopup(renderHammock()) };
+/** In fun mode, with no reviews waiting on the viewer, the merge cow at the top of the inbox is fed and content. */
+export const Fed: Story = { render: () => inPopup(renderHungryCow(0)) };
 
-/** In fun mode, ten or more pull requests waiting on the viewer bury her in mail. */
-export const BuriedInMail: Story = { render: () => inPopup(renderMailPile(12)) };
+/** Three reviews wait on the viewer: she is peckish, her meter two pips down. */
+export const Peckish: Story = { render: () => inPopup(renderHungryCow(3)) };
+
+/** Twelve reviews wait: she is starving, her meter empty. */
+export const Starving: Story = { render: () => inPopup(renderHungryCow(12)) };
+
+/** One review waits: the line says so in the singular. */
+export const OneReview: Story = { render: () => inPopup(renderHungryCow(1)) };
+
+/** While none of the viewer's own pull requests has failing checks, the sun shines over the inbox. */
+export const Sunny: Story = { render: () => inPopup(renderSunny()) };

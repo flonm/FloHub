@@ -331,7 +331,7 @@ export class MergeCow {
     } else if (name === "treadmillDone") {
       this.treadmill(true, lineFor("treadmill", Math.random()));
       this.treadmill(false, moo);
-    } else if (name !== "hammock" && name !== "mailPile" && name !== "hideAndSeek") {
+    } else if (name !== "hammock" && name !== "mailPile" && name !== "feedMe" && name !== "fed" && name !== "sunny" && name !== "hideAndSeek") {
       this.show(name, [moo]);
     }
   }
