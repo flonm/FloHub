@@ -73,3 +73,37 @@ export function rollFor(seed: string): number {
   return ((hash ^ (hash >>> 16)) >>> 0) / 2 ** 32;
   /* oxlint-enable no-bitwise */
 }
+
+/** The viewer's own key for the cows' rolls, in sync storage, so each viewer's pull requests bring cows of their own. */
+export const VIEWER_SEED_KEY = "cowViewerSeed";
+
+/**
+ * @param stored What sync storage holds under {@link VIEWER_SEED_KEY}.
+ * @returns The stored key, or null when there is none yet or it isn't a key.
+ */
+export function viewerSeedFrom(stored: unknown): string | null {
+  return typeof stored === "string" && stored !== "" ? stored : null;
+}
+
+/**
+ * @returns The viewer's key for the cows' rolls, made at random the first time and kept in every browser the profile
+ *   syncs to, so a viewer sees the same cows on each visit but not the ones a colleague sees on the same pull request.
+ */
+export async function readViewerSeed(): Promise<string> {
+  const held = await chrome.storage.sync.get(VIEWER_SEED_KEY);
+  const stored = viewerSeedFrom(held[VIEWER_SEED_KEY]);
+  if (stored) return stored;
+  const made = crypto.randomUUID();
+  await chrome.storage.sync.set({ [VIEWER_SEED_KEY]: made });
+  return made;
+}
+
+/**
+ * @param viewer The viewer's key, from {@link readViewerSeed}.
+ * @param pull The pull request's seed, from `pullSeed`.
+ * @returns What a roll of that viewer's cows for that pull request is seeded with: the pull request alone would bring
+ *   every viewer the same cows.
+ */
+export function cowSeed(viewer: string, pull: string): string {
+  return `${viewer} ${pull}`;
+}

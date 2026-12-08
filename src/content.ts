@@ -62,7 +62,7 @@ import {
 } from "./core/cow-cues";
 import { DEX_KEY, dexFrom, firstMythic, rankOf, readDex, recordShow } from "./core/cow-dex";
 import { readWardrobe, WARDROBE_KEY, wardrobeFrom } from "./core/wardrobe";
-import { FUN_KEY, funFrom, readFun, rollFor } from "./core/fun";
+import { cowSeed, FUN_KEY, funFrom, readFun, readViewerSeed, rollFor } from "./core/fun";
 import { MergeCow, type ShowLines, type ShowName } from "./ui/merge-cow";
 import { ChordHint } from "./ui/chord-hint";
 import { type Landed, nextStop, READING_LINE, type Stop, stopToast } from "./core/steps";
@@ -161,6 +161,8 @@ let freshPull: { key: string; overview: Overview } | null = null;
 let cowDays: { night: string | null; merge: string | null; towers: string[]; launched: string[] } = { night: null, merge: null, towers: [], launched: [] };
 /** Whether fun mode and the cow days are read from storage yet, before which no cow comes for a release. */
 let cowsReady = false;
+/** The viewer's own key for the cows' rolls, read with the settings, so a colleague's cows on a pull request aren't theirs. */
+let viewerSeed: string | null = null;
 /** The release the ship cow launched on this page, so she launches it once however often the page changes. */
 let launching: string | null = null;
 const COW_DAYS_KEY = "cowDays";
@@ -319,12 +321,14 @@ function schedule(): void {
 }
 
 async function restoreSettings(): Promise<void> {
-  const [stored, funny, dex, wardrobe] = await Promise.all([
+  const [stored, funny, dex, wardrobe, seed] = await Promise.all([
     chrome.storage.local.get(["stackCollapsed", "floatingMinimized", "pokes", COW_DAYS_KEY]),
     readFun(),
     readDex(),
     readWardrobe(),
+    readViewerSeed(),
   ]);
+  viewerSeed = seed;
   cow.setRank(rankOf(dex.merges));
   cow.setOutfit(wardrobe.wearing);
   cowDays = cowDaysFrom(stored[COW_DAYS_KEY]);
@@ -385,7 +389,7 @@ function sync(): void {
   viewedTree.sync(ref);
   highlights.sync(ref);
   // She waits for the stored settings: until they are read, fun mode only seems on.
-  hidingCow.sync(document, fun && cowsReady && isWholeFilesTab(location.pathname) ? pullSeed(ref) : null);
+  hidingCow.sync(document, fun && cowsReady && isWholeFilesTab(location.pathname) && viewerSeed ? cowSeed(viewerSeed, pullSeed(ref)) : null);
   syncVersions(ref);
   updateVisibility();
 }
@@ -560,10 +564,11 @@ function moo(): void {
  * @param ref The pull request a cow comes for.
  * @param topic What she comes for.
  * @returns The roll that picks which cow of the family comes: the same on every visit, so reloading the page can't
- *   bring a rarer one.
+ *   bring a rarer one, and the viewer's own, so colleagues on the same pull request see cows of their own. Before the
+ *   viewer's key is read, which beats any answer from GitHub, the roll is a plain random one.
  */
 function pullRoll(ref: PullRef, topic: string): number {
-  return rollFor(`${pullSeed(ref)} ${topic}`);
+  return viewerSeed ? rollFor(`${cowSeed(viewerSeed, pullSeed(ref))} ${topic}`) : Math.random();
 }
 
 /** @param ref The pull request on screen. Sends one of the cows that squabble over its merge conflict, picked by how rare each is, the same one each time. */
