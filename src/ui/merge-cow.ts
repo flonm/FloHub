@@ -303,6 +303,10 @@ export class MergeCow {
       this.show(name, [moo, "bump left-pad from 1.0.0 to 1.0.1"]);
       return;
     }
+    if (name === "shipLaunch") {
+      this.show(name, [moo, "v2.0.0"]);
+      return;
+    }
     if (name === "stackTower") {
       this.show(name, [moo, "#1 the schema", `${TOWER_HERE}#2 the api`, "#3 the tests"]);
       return;

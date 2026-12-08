@@ -25,6 +25,29 @@ export function parsePullRef(href: string): PullRef | null {
   return { owner, repo, number: Number(number) };
 }
 
+/** A repository's releases page: the list, or one release by its tag. */
+export interface ReleaseRef extends RepoRef {
+  /** The release's tag on its own page; null on the list, whose newest release comes first. */
+  tag: string | null;
+}
+
+const RELEASES_PATH = /^\/([^/]+)\/([^/]+)\/releases(?:\/tag\/([^/]+))?\/?$/u;
+
+/**
+ * Reads the releases page a github.com URL points at.
+ * @param href The page URL.
+ * @returns The repository and, on a release's own page, its tag; null for any other page, the latest release's
+ *   redirect and the new-release form among them.
+ */
+export function parseReleaseRef(href: string): ReleaseRef | null {
+  const url = new URL(href);
+  if (url.hostname !== "github.com") return null;
+  const match = RELEASES_PATH.exec(url.pathname);
+  if (!match) return null;
+  const [, owner, repo, tag] = match as unknown as [string, string, string, string | undefined];
+  return { owner, repo, tag: tag === undefined ? null : decodeURIComponent(tag) };
+}
+
 const PULLS_PATH = /^\/([^/]+)\/([^/]+)\/pulls(?:\/|$)/u;
 
 /**

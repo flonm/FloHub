@@ -774,7 +774,75 @@ const deliveryVan: Show<[moo: string, crate: string]> = {
   ],
 };
 
-/** The shows that greet a pull request on arrival, or celebrate a merge in place of a trick, by the moment's name. */
+/**
+ * @param tag The release's tag, painted on the hull.
+ * @returns The ship's lines, as wide as the tag needs: the mast's indent, the deck, the hull's sides either side of
+ *   the tag, and the keel in the waves.
+ */
+function hull(tag: string): { mast: string; deck: string; left: string; right: string; keel: string } {
+  const width = Math.max(10, tag.length + 4);
+  const before = Math.floor((width - tag.length) / 2);
+  return {
+    mast: " ".repeat(2 + Math.floor((width + 2) / 2)),
+    deck: `  ${"_".repeat(width + 2)}`,
+    left: `  \\${" ".repeat(before)}`,
+    right: `${" ".repeat(width - tag.length - before)}/`,
+    keel: ` ~~\\${"_".repeat(width - 2)}/~~~`,
+  };
+}
+
+/**
+ * A release published within the day: a bottle swings on a rope and breaks on the bow of a ship named for its tag,
+ * which slides down into the waves and sails off while the cow who launched it waves.
+ */
+const shipLaunch: Show<[moo: string, tag: string]> = {
+  ms: 9000,
+  css: `
+.shipLaunch-sea {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 34px;
+  background: repeating-linear-gradient(90deg, var(--fgColor-accent, #0969da) 0 20px, color-mix(in srgb, var(--fgColor-accent, #0969da) 55%, transparent) 20px 40px);
+  opacity: 0.8;
+  clip-path: polygon(0 40%, 5% 0, 10% 40%, 15% 0, 20% 40%, 25% 0, 30% 40%, 35% 0, 40% 40%, 45% 0, 50% 40%, 55% 0, 60% 40%, 65% 0, 70% 40%, 75% 0, 80% 40%, 85% 0, 90% 40%, 95% 0, 100% 40%, 100% 100%, 0 100%);
+  animation: shipLaunch-in var(--show) both;
+}
+.shipLaunch-ship { left: calc(50vw - 60px); animation: shipLaunch-slide var(--show) both; }
+.shipLaunch-ship pre { font-size: 14px; }
+.shipLaunch-hull { color: var(--fgColor-accent, #0969da); }
+.shipLaunch { left: calc(50vw - 270px); animation: shipLaunch-in var(--show) both; }
+.shipLaunch .moo { animation: shipLaunch-moo var(--show) step-end both; }
+.shipLaunch-bottle { position: absolute; right: -40px; top: 10px; font-size: 22px; transform-origin: 0 100%; animation: shipLaunch-swing var(--show) both; }
+.shipLaunch-smash { left: calc(50vw - 90px); bottom: 70px; color: var(--fgColor-accent, #0969da); font: 700 18px/1 ${SANS}; animation: shipLaunch-smash var(--show) both; }
+@keyframes shipLaunch-in { 0% { opacity: 0; } 6%, 92% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes shipLaunch-slide {
+  0% { opacity: 0; transform: none; }
+  6%, 40% { opacity: 1; transform: none; animation-timing-function: ease-in; }
+  80% { opacity: 1; transform: translate(30vw, 26px) rotate(3deg); }
+  100% { opacity: 0; transform: translate(45vw, 26px) rotate(3deg); }
+}
+@keyframes shipLaunch-swing { 0%, 18% { rotate: -60deg; opacity: 1; } 30% { rotate: 20deg; opacity: 1; } 32%, 100% { rotate: 20deg; opacity: 0; } }
+@keyframes shipLaunch-smash { 0%, 30% { opacity: 0; scale: 0.6; } 34%, 48% { opacity: 1; scale: 1; } 56%, 100% { opacity: 0; scale: 1; } }
+@keyframes shipLaunch-moo { 0%, 34% { opacity: 0; } 36%, 100% { opacity: 1; } }
+`,
+  build: (moo, tag) => {
+    const ship = el("pre");
+    const { mast, deck, left, right, keel } = hull(tag);
+    ship.append(`${mast}|>\n${mast}|\n${deck}\n${left}`, el("span", { class: "shipLaunch-hull" }, tag), `${right}\n${keel}`);
+    return [
+      actor("shipLaunch-sea"),
+      actor("shipLaunch-ship", ship),
+      el("span", { class: "actor shipLaunch-smash" }, "SMASH!"),
+      actor("shipLaunch", bubble(moo), cowWith(prop("shipLaunch-bottle", "🍾"))),
+    ];
+  },
+};
+
+/**
+ * The shows that greet a pull request on arrival, or celebrate a merge in place of a trick, or a new release, by the
+ * moment's name.
+ */
 export const PULL_SHOWS = {
   demolition,
   minimalist,
@@ -790,4 +858,6 @@ export const PULL_SHOWS = {
   deliveryVan,
   /** Her line, then the signs of the tower, bottom first, as {@link towerSigns} writes them. */
   stackTower,
+  /** Her line, then the release's tag, painted on the ship's hull. */
+  shipLaunch,
 };

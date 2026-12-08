@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { isWholeFilesTab, parsePullRef, parseRepoPullsRef, pullTab } from "./pull-ref";
+import { isWholeFilesTab, parsePullRef, parseReleaseRef, parseRepoPullsRef, pullTab } from "./pull-ref";
 
 describe("parsePullRef", () => {
   test.each([
@@ -65,5 +65,22 @@ describe("isWholeFilesTab", () => {
     ["/o/r/pull/1", false],
   ])("%s → %p", (pathname, expected) => {
     expect(isWholeFilesTab(pathname)).toBe(expected);
+  });
+});
+
+describe("parseReleaseRef", () => {
+  test.each<[string, ReturnType<typeof parseReleaseRef>]>([
+    ["https://github.com/o/r/releases", { owner: "o", repo: "r", tag: null }],
+    ["https://github.com/o/r/releases/", { owner: "o", repo: "r", tag: null }],
+    ["https://github.com/o/r/releases?page=2", { owner: "o", repo: "r", tag: null }],
+    ["https://github.com/o/r/releases/tag/v2.0.0", { owner: "o", repo: "r", tag: "v2.0.0" }],
+    ["https://github.com/o/r/releases/tag/app%402.0.0", { owner: "o", repo: "r", tag: "app@2.0.0" }],
+    ["https://github.com/o/r/releases/latest", null],
+    ["https://github.com/o/r/releases/new", null],
+    ["https://github.com/o/r/releases/edit/v2.0.0", null],
+    ["https://github.com/o/r/pull/1", null],
+    ["https://gist.github.com/o/r/releases", null],
+  ])("%p reads as %p", (href, ref) => {
+    expect(parseReleaseRef(href)).toEqual(ref);
   });
 });
