@@ -21,7 +21,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "The options page lists every trick and moment the viewer has seen, with a button to see it again, and a blank card for each one still out there. Uncommon ones have a coloured edge, rare ones shine, and legendary ones are foil that follows the pointer. The merge cow earns a gold bell after 100 merges and a beard after 500.",
+          "The options page lists every trick and moment the viewer has seen, with a button to see it again, and a blank card for each one still out there. Uncommon ones have a coloured edge, rare ones shine, and legendary ones are foil that follows the pointer. Mythic ones are a starry card with a flowing edge, and stay off the page until found: the page only hints at them with +?. The merge cow earns a gold bell after 100 merges and a beard after 500.",
       },
     },
   },
@@ -38,13 +38,18 @@ export const SomeFound: Story = {
   render: () => collection({ seen: { walk: 4, gallop: 2, abduction: 1, conflict: 3, vet: 2, treadmill: 9, hammock: 1, fridge: 2 }, merges: 7 }),
 };
 
-/** One card of each rarity in both families; hover the legendary ones to see the foil follow the pointer. */
+/** One card of each rarity in both families; hover the legendary ones to see the foil follow the pointer. Mythic ones not found stay hidden. */
 export const EveryRarity: Story = {
   render: () =>
     collection({
       seen: { conflict: 5, chess: 2, joust: 1, partyHat: 1, colossi: 1, fridge: 4, piano: 2, hoard: 1, butler: 1, liftoff: 1 },
       merges: 3,
     }),
+};
+
+/** Two mythic cows found, a conflict and a merge trick, among a few others; the rest stay hidden. Hover them. */
+export const MythicFound: Story = {
+  render: () => collection({ seen: { walk: 9, wedding: 1, parade: 1, conflict: 4, partyHat: 1, fridge: 2, butler: 1 }, merges: 30 }),
 };
 
 /** Every card found, the merge cow bearded. */

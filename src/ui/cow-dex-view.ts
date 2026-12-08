@@ -23,14 +23,16 @@ export function renderCowDex(dex: CowDex, replay?: (name: CowShow) => void, play
   const pages = dexPages(dex);
   const found = pages.reduce((sum, page) => sum + page.found, 0);
   const total = pages.reduce((sum, page) => sum + page.cards.length, 0);
+  // Mythic cards not found yet are left out; the counts only hint that more are out there.
+  const more = pages.some((page) => page.hidden) ? " Some are still hidden." : "";
   const rank = rankOf(dex.merges);
   const merges = dex.merges === 1 ? "1 merge" : `${dex.merges} merges`;
   box.append(
-    el("p", { class: "cow-dex-summary" }, `${found} of ${total} found. ${merges} watched. ${RANK_WORDS[rank]}`),
+    el("p", { class: "cow-dex-summary" }, `${found} of ${total} found.${more} ${merges} watched. ${RANK_WORDS[rank]}`),
   );
   for (const page of pages) {
     const section = el("section", { class: "cow-dex-page" });
-    section.append(el("h4", {}, `${page.title} · ${page.found}/${page.cards.length}`));
+    section.append(el("h4", {}, `${page.title} · ${page.found}/${page.cards.length}${page.hidden ? " +?" : ""}`));
     const grid = el("ul", { class: "cow-dex-grid" });
     grid.append(...page.cards.map((card) => renderCard(card, replay && playable(card.name) ? replay : undefined)));
     section.append(grid);
@@ -57,7 +59,7 @@ function renderCard(card: DexCard, replay?: (name: CowShow) => void): HTMLElemen
     el("span", { class: "cow-card-name" }, card.label),
     el("span", { class: "cow-card-count" }, `×${card.count}${card.rarity === "common" ? "" : ` · ${card.rarity}`}`),
   );
-  if (card.rarity === "legendary") followPointer(item);
+  if (card.rarity === "legendary" || card.rarity === "mythic") followPointer(item);
   if (replay) {
     const button = el("button", { type: "button", class: "cow-card-play", "aria-label": `Show ${card.label} again` }, "▶");
     button.addEventListener("click", () => replay(card.name));

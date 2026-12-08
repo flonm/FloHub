@@ -5,15 +5,18 @@ import { pickByRoll } from "./fun";
  * diff in. Each time, one of a family comes, picked at random by its rarity, so the viewer collects them over time.
  */
 
-/** How hard a collectible cow is to find. Rare ones shine in the collection, legendary ones shimmer like foil. */
-export type Rarity = "common" | "uncommon" | "rare" | "legendary";
+/**
+ * How hard a collectible cow is to find. Rare ones shine in the collection, legendary ones shimmer like foil, and
+ * mythic ones are a starry card that stays hidden until found.
+ */
+export type Rarity = "common" | "uncommon" | "rare" | "legendary" | "mythic";
 
 /**
- * How often a random pick lands on a cow of each rarity, next to a common one. A family of 7 common, 4 uncommon, 3 rare
- * and 2 legendary cows brings each legendary one about once in a hundred. A starting point; tune it once we see how
- * often the viewer meets conflicts and huge diffs.
+ * How often a random pick lands on a cow of each rarity, next to a common one. A family of 7 common, 4 uncommon, 3
+ * rare, 2 legendary and 2 mythic cows brings each legendary one about once in a hundred, and each mythic one about once
+ * in a thousand. A starting point; tune it once we see how often the viewer meets conflicts and huge diffs.
  */
-const RARITY_WEIGHTS: Record<Rarity, number> = { common: 1, uncommon: 0.5, rare: 0.25, legendary: 0.1 };
+const RARITY_WEIGHTS: Record<Rarity, number> = { common: 1, uncommon: 0.5, rare: 0.25, legendary: 0.1, mythic: 0.01 };
 
 /** What the two squabbling cows say: the left one, then the right one. */
 export type ConflictLines = [left: string, right: string];
@@ -205,6 +208,26 @@ export const CONFLICTS = squabbles({
       ["The city of code!", "It had tests!"],
     ],
   },
+  multiverse: {
+    label: "The multiverse",
+    rarity: "mythic",
+    pairs: [
+      ["In every universe, it's mine.", "Not in this one."],
+      ["How many of us are there?", "One per branch."],
+      ["Rebase all of them?", "Rebase the multiverse."],
+      ["Which one is main?", "All of them. None of them."],
+    ],
+  },
+  wedding: {
+    label: "The wedding",
+    rarity: "mythic",
+    pairs: [
+      ["I do.", "I do too."],
+      ["Till rebase do us part.", "Fast-forward forever."],
+      ["You complete my diff.", "You resolve me."],
+      ["Speak now…", "…or forever hold your merge."],
+    ],
+  },
 });
 
 /** The cows that come for a huge diff: each hauls something far too heavy in. */
@@ -225,6 +248,8 @@ export const HAULS = hauls({
   hoard: { label: "The hoard", rarity: "rare", lines: ["Gold! Lines of gold!", "All mine.", "So shiny.", "Heavy with treasure."] },
   butler: { label: "The butler", rarity: "legendary", lines: ["Your planks, madam.", "Back from the sawmill.", "Shall I fetch more?", "Very good, madam."] },
   liftoff: { label: "Liftoff", rarity: "legendary", lines: ["Too heavy for orbit.", "Three… two… moo!", "Payload: every file.", "More thrust!"] },
+  pyramid: { label: "The pyramid", rarity: "mythic", lines: ["One more block!", "Built to last. Mostly.", "Heave, together!", "A wonder of the codebase."] },
+  woodenCow: { label: "The wooden cow", rarity: "mythic", lines: ["Just a small refactor.", "Nothing to see here.", "Pay no mind to the hatch.", "Surprise!"] },
 });
 
 /** A cow that comes for a merge conflict. */

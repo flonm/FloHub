@@ -33,7 +33,7 @@ describe("the merge cow", () => {
   });
 
   test("a random pick can land on every trick", () => {
-    const picked = new Set(Array.from({ length: 1000 }, (_, index) => pickTrick(undefined, index / 1000)));
+    const picked = new Set(Array.from({ length: 10_000 }, (_, index) => pickTrick(undefined, index / 10_000)));
     expect(new Set(tricks)).toEqual(picked);
   });
 
@@ -55,8 +55,20 @@ describe("the merge cow", () => {
   });
 
   test("only the tricks that come less often are rare, and shine in the collection; moments are all common", () => {
-    expect([...tricks, ...MOMENT_NAMES].filter((name) => rarityOf(name) !== "common")).toEqual(["abduction", "bull", "bake"]);
-    expect(rarityOf("abduction")).toBe("rare");
+    expect([...tricks, ...MOMENT_NAMES].filter((name) => rarityOf(name) === "rare")).toEqual(["abduction", "bull", "bake"]);
+    expect(MOMENT_NAMES.filter((name) => rarityOf(name) !== "common")).toEqual([]);
+  });
+
+  test("a trick that names its own rarity keeps it: ascension and the parade are mythic", () => {
+    expect(tricks.filter((name) => rarityOf(name) === "mythic")).toEqual(["ascension", "parade"]);
+  });
+
+  test("a mythic trick comes about once in a thousand merges", () => {
+    const rolls = 100_000;
+    const picks = Array.from({ length: rolls }, (_, index) => pickTrick(undefined, index / rolls));
+    for (const mythic of ["ascension", "parade"] as const) {
+      expect(picks.filter((picked) => picked === mythic).length / rolls).toBeCloseTo(0.001, 3);
+    }
   });
 
   test("conflict and haul cows keep their own rarity, label and lines", () => {

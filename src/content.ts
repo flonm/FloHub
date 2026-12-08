@@ -25,10 +25,10 @@ import { nameList, pokeMessage, rangeFileStats, type StandingVerdict, staleRevie
 import { interdiff } from "./core/interdiff";
 import { deriveStack } from "./core/stack";
 import { Toast } from "./ui/toast";
-import { type CowMoment, type CowShow, KONAMI, konamiStep, lineFor } from "./core/cow";
+import { type CowMoment, type CowShow, KONAMI, konamiStep, lineFor, showLabel } from "./core/cow";
 import { conflictLinesFor, type CowConflict, type CowHaul, pickConflict, pickHaul } from "./core/cow-families";
 import { aheadInQueue, arrivalMoment, carryFacts, conflictDue, type CowFacts, cowFactsOf, cowNews, countNits, dayOf, greetingFor, mergeMoment, NEWS_MOMENTS } from "./core/cow-cues";
-import { DEX_KEY, dexFrom, rankOf, readDex, recordShow } from "./core/cow-dex";
+import { DEX_KEY, dexFrom, firstMythic, rankOf, readDex, recordShow } from "./core/cow-dex";
 import { FUN_KEY, funFrom, readFun } from "./core/fun";
 import { MergeCow, type ShowLines, type ShowName } from "./ui/merge-cow";
 import { ChordHint } from "./ui/chord-hint";
@@ -611,9 +611,17 @@ function act<Name extends Exclude<ShowName, "treadmill" | "treadmillDone"> & Cow
   });
 }
 
-/** @param name A show the viewer just witnessed, which the cow collection counts. @param merge Whether it was a merge. */
+/**
+ * Counts a show the viewer just witnessed in the cow collection, and announces a mythic cow the first time they see one.
+ * @param name The show.
+ * @param merge Whether it celebrated a merge.
+ */
 function witness(name: CowShow, merge = false): void {
-  void recordShow(name, merge).then((dex) => cow.setRank(rankOf(dex.merges)));
+  void recordShow(name, merge).then((dex) => {
+    cow.setRank(rankOf(dex.merges));
+    if (firstMythic(name, dex.seen[name] ?? 0)) toast.show(`✨ Mythic cow found: ${showLabel(name)}`, "success");
+    return dex;
+  });
 }
 
 /** @param stored What local storage holds under the cow days' key. @returns The days it names. */

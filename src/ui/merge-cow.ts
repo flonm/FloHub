@@ -4,6 +4,10 @@ import type { CowRank } from "../core/cow-dex";
 import { WatchTimer } from "../core/watch-timer";
 import type { Show } from "./cow-parts";
 import { DUEL_SHOWS } from "./cow-duel-shows";
+import { multiverse } from "./cow-mythic-multiverse";
+import { pyramid } from "./cow-mythic-pyramid";
+import { wedding } from "./cow-mythic-wedding";
+import { woodenCow } from "./cow-mythic-wooden-cow";
 import { FEAT_SHOWS } from "./cow-feat-shows";
 import { HAUL_SHOWS } from "./cow-haul-shows";
 import { PULL_SHOWS } from "./cow-pull-shows";
@@ -12,10 +16,10 @@ import { SQUABBLE_SHOWS } from "./cow-squabble-shows";
 import { TRICK_SHOWS } from "./cow-tricks";
 
 /** The shows of the cows that squabble over a merge conflict, one for each of them. */
-const CONFLICT_SHOWS = { ...SQUABBLE_SHOWS, ...DUEL_SHOWS } satisfies Record<CowConflict, Show<ConflictLines>>;
+const CONFLICT_SHOWS = { ...SQUABBLE_SHOWS, ...DUEL_SHOWS, multiverse, wedding } satisfies Record<CowConflict, Show<ConflictLines>>;
 
 /** The shows of the cows that haul a huge diff in, one for each of them. */
-const HAUL_FAMILY_SHOWS = { ...HAUL_SHOWS, ...FEAT_SHOWS } satisfies Record<CowHaul, Show>;
+const HAUL_FAMILY_SHOWS = { ...HAUL_SHOWS, ...FEAT_SHOWS, pyramid, woodenCow } satisfies Record<CowHaul, Show>;
 
 /**
  * Every show by its name: each of the merge cow's tricks, each moment the cows come for on the stage, and each of the
