@@ -7,7 +7,7 @@
 export type Slot = "head" | "eyes" | "neck";
 
 /** What, besides milk, a thing asks for. */
-type Requirement = "bell" | "beard" | "legendary" | "mythic";
+export type Requirement = "bell" | "beard" | "legendary" | "mythic";
 
 /** A thing she can wear. */
 export interface Item {
@@ -113,3 +113,26 @@ export async function readWardrobe(): Promise<Wardrobe> {
   return wardrobeFrom(stored[WARDROBE_KEY]);
 }
 
+/** The last change under way, which the next waits for, so two made together don't overwrite each other. */
+let changing: Promise<null> = Promise.resolve(null);
+
+/**
+ * Changes her wardrobe in every browser the profile syncs to, one change after the other on this page.
+ * @param change What to do to it.
+ * @returns The wardrobe changed, the very one read when the change changed nothing.
+ */
+export async function changeWardrobe(change: (wardrobe: Wardrobe) => Wardrobe): Promise<Wardrobe> {
+  const before = changing;
+  const { promise, resolve: done } = Promise.withResolvers<null>();
+  changing = promise;
+  try {
+    await before;
+    const stored = await readWardrobe();
+    const wardrobe = change(stored);
+    // A change that changes nothing isn't written: sync storage only takes so many writes a minute.
+    if (wardrobe !== stored) await chrome.storage.sync.set({ [WARDROBE_KEY]: wardrobe });
+    return wardrobe;
+  } finally {
+    done(null);
+  }
+}

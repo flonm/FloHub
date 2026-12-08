@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ITEM_IDS, ITEMS, outfitFrom, SLOTS, toggle, wardrobeFrom } from "./wardrobe";
+import { changeWardrobe, ITEM_IDS, ITEMS, outfitFrom, SLOTS, toggle, WARDROBE_KEY, wardrobeFrom } from "./wardrobe";
 
 describe("the wardrobe", () => {
   test("every slot has something to wear, and every thing a slot", () => {
@@ -41,5 +41,51 @@ describe("her stored wardrobe", () => {
     ["milk spent that isn't a count", { owned: [], wearing: {}, spent: -5 }, { owned: [], wearing: {}, spent: 0 }],
   ])("%s", (_name, stored, wardrobe) => {
     expect(wardrobeFrom(stored)).toEqual(wardrobe);
+  });
+});
+
+/** @returns A promise that settles a moment later, as a slow storage area would. */
+async function later(): Promise<void> {
+  await new Promise((resolve) => {
+    setTimeout(resolve, 5);
+  });
+}
+
+/** @returns Sync storage that answers slowly, and how often it was written. */
+function slowStorage(): { stored: Record<string, unknown>; writes: () => number } {
+  const stored: Record<string, unknown> = {};
+  let writes = 0;
+  (globalThis as { chrome?: unknown }).chrome = {
+    storage: {
+      sync: {
+        get: async (key: string) => {
+          await later();
+          return { [key]: stored[key] };
+        },
+        set: async (items: Record<string, unknown>) => {
+          await later();
+          writes += 1;
+          Object.assign(stored, items);
+        },
+      },
+    },
+  };
+  return { stored, writes: () => writes };
+}
+
+describe("changing her wardrobe in sync storage", () => {
+  test("two changes made at once both land, though storage answers slowly", async () => {
+    const { stored } = slowStorage();
+    await Promise.all([
+      changeWardrobe((wardrobe) => ({ ...wardrobe, owned: [...wardrobe.owned, "bow"], spent: wardrobe.spent + 100 })),
+      changeWardrobe((wardrobe) => ({ ...wardrobe, owned: [...wardrobe.owned, "cap"], spent: wardrobe.spent + 200 })),
+    ]);
+    expect(wardrobeFrom(stored[WARDROBE_KEY])).toEqual({ owned: ["bow", "cap"], wearing: {}, spent: 300 });
+  });
+
+  test("a change that changes nothing isn't written", async () => {
+    const { writes } = slowStorage();
+    await changeWardrobe((wardrobe) => wardrobe);
+    expect(writes()).toBe(0);
   });
 });

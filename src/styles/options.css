@@ -526,3 +526,70 @@ flohub-merge-cow {
 .repo-entry .name {
   padding-left: 16px;
 }
+/* The milk shop: what the merge cow can wear, by slot, each to try on, buy and put on. */
+.cow-shop-wallet {
+  margin: 0 0 4px;
+  color: var(--flo-muted);
+  font-size: 12px;
+}
+.cow-shop-status:empty {
+  display: none;
+}
+.cow-shop-status {
+  margin: 0 0 4px;
+  color: var(--flo-fg);
+  font-size: 12px;
+  font-weight: 600;
+}
+.cow-shop-slot h4 {
+  margin: 12px 0 8px;
+  color: var(--flo-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.cow-shop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cow-shop-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 6px;
+  border: 1px solid var(--flo-border);
+  border-radius: var(--flo-radius-md);
+  background: var(--flo-bg);
+  text-align: center;
+}
+.cow-shop-item[data-state="wearing"] {
+  border-color: var(--flo-success);
+  box-shadow: inset 0 0 0 1px var(--flo-success);
+}
+.cow-shop-item[data-state="locked"] .cow-shop-glyph {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+.cow-shop-glyph {
+  color: var(--flo-fg);
+  font: 700 24px/1.2 var(--flo-font-mono);
+}
+.cow-shop-name {
+  color: var(--flo-fg);
+  font-size: 12px;
+  font-weight: 600;
+}
+.cow-shop-note {
+  color: var(--flo-muted);
+  font-size: 11px;
+  line-height: 1.3;
+}
+.cow-shop-buttons {
+  display: flex;
+  gap: 4px;
+  margin-top: 4px;
+}

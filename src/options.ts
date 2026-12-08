@@ -8,8 +8,11 @@ import { assignEntry, knownEntries, loadProfiles, PROFILES_KEY, type Profiles, s
 import { type ProfileActions, renderProfileEditor } from "./ui/profile-view";
 import { FUN_KEY, funFrom, readFun, writeFun } from "./core/fun";
 import { lookOf } from "./core/cow";
-import { readWardrobe, WARDROBE_KEY, wardrobeFrom } from "./core/wardrobe";
-import { DEX_KEY, dexFrom, rankOf, readDex } from "./core/cow-dex";
+import { buy, wear } from "./core/milk";
+import { WatchTimer } from "./core/watch-timer";
+import { changeWardrobe, ITEMS, type Outfit, readWardrobe, type Wardrobe, WARDROBE_KEY, wardrobeFrom } from "./core/wardrobe";
+import { renderShop, type ShopActions } from "./ui/shop-view";
+import { type CowDex, DEX_KEY, dexFrom, rankOf, readDex } from "./core/cow-dex";
 import { renderCowDex } from "./ui/cow-dex-view";
 import { MergeCow, playsOnStage } from "./ui/merge-cow";
 
@@ -29,6 +32,9 @@ const entryInput = document.querySelector<HTMLInputElement>("#entry");
 const entryStatus = document.querySelector<HTMLParagraphElement>("#entry-status");
 const funBox = document.querySelector<HTMLInputElement>("#fun");
 const dexBox = document.querySelector<HTMLDivElement>("#cow-dex");
+const shopBox = document.querySelector<HTMLDivElement>("#cow-shop");
+/** How long a try-on lasts: her walk, after which she wears what is hers again. */
+const TRY_ON_MS = 6500;
 const origins = requiredOrigins();
 
 const shortcuts = shortcutHelp(isMac(navigator.platform));
@@ -86,25 +92,101 @@ if (funBox) {
 
 if (dexBox) {
   const cow = new MergeCow();
-  const draw = (dex: ReturnType<typeof dexFrom>): void => {
+  let dex: CowDex = { seen: {}, merges: 0 };
+  let wardrobe: Wardrobe = { owned: [], wearing: {}, spent: 0 };
+  let trying: WatchTimer | undefined;
+  // What the shop did, or why it couldn't, for screen readers too; it stays put while the shop is drawn afresh.
+  const shopStatus = el("p", { class: "cow-shop-status", role: "status" });
+  shopBox?.before(shopStatus);
+  /** Ends a try-on: she wears what is hers again. */
+  const endTryOn = (): void => {
+    trying?.cancel();
+    trying = undefined;
+    cow.setOutfit(wardrobe.wearing);
+  };
+  /** @param outfit What she walks by in. Plays her walk, dressed for the date, and counts it out like the walk does. */
+  const walk = (outfit: Outfit): void => {
+    endTryOn();
+    cow.setOutfit(outfit);
+    cow.setLook(lookOf(new Date()));
+    cow.replay("walk");
+    trying = new WatchTimer(TRY_ON_MS, endTryOn, document.visibilityState === "visible");
+  };
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") trying?.resume();
+    else trying?.pause();
+  });
+  /**
+   * @param wardrobeChange What to do to her wardrobe.
+   * @param done What to say once it is done, given the wardrobe it changed and the one it was before.
+   */
+  const change = async (wardrobeChange: (stored: Wardrobe) => Wardrobe, done: (changed: Wardrobe, before: Wardrobe) => void): Promise<void> => {
+    let before = wardrobe;
+    let changed: Wardrobe;
+    try {
+      changed = await changeWardrobe((stored) => {
+        before = stored;
+        return wardrobeChange(stored);
+      });
+    } catch {
+      shopStatus.textContent = "Couldn't save that. Try again in a minute.";
+      return;
+    }
+    done(changed, before);
+  };
+  const shopActions: ShopActions = {
+    buy: (item) =>
+      void change(
+        (stored) => buy(item, dex, stored),
+        (changed, before) => {
+          if (changed === before) return;
+          shopStatus.textContent = `Bought: ${ITEMS[item].name}. She wears it now.`;
+          walk(changed.wearing);
+        },
+      ),
+    wear: (item) =>
+      void change(
+        (stored) => wear(item, stored),
+        (changed, before) => {
+          if (changed === before) return;
+          shopStatus.textContent = `${changed.wearing[ITEMS[item].slot] === item ? "She wears" : "She took off"}: ${ITEMS[item].name}.`;
+        },
+      ),
+    tryOn: walk,
+  };
+  const draw = (): void => {
     cow.setRank(rankOf(dex.merges));
+    if (trying === undefined) cow.setOutfit(wardrobe.wearing);
     dexBox.replaceChildren(
       renderCowDex(
         dex,
         (name) => {
-          // A replay dresses for the date like any show, the page may have been open since yesterday.
+          // A replay plays in what is hers, dressed for the date like any show, the page may have been open since yesterday.
+          endTryOn();
           cow.setLook(lookOf(new Date()));
           cow.replay(name);
         },
         playsOnStage,
       ),
     );
+    if (!shopBox) return;
+    // Drawn afresh, the shop gives the focus back to the button it was on, or to the first of the same card.
+    const focused = document.activeElement instanceof HTMLElement ? document.activeElement.dataset.shopKey : undefined;
+    shopBox.replaceChildren(renderShop(dex, wardrobe, shopActions));
+    if (!focused) return;
+    const item = focused.slice(focused.indexOf(":") + 1);
+    const again = shopBox.querySelector<HTMLElement>(`[data-shop-key="${CSS.escape(focused)}"]`) ?? shopBox.querySelector<HTMLElement>(`[data-shop-key$=":${CSS.escape(item)}"]`);
+    again?.focus();
   };
-  void readDex().then(draw);
-  void readWardrobe().then((wardrobe) => cow.setOutfit(wardrobe.wearing));
+  void (async () => {
+    [dex, wardrobe] = await Promise.all([readDex(), readWardrobe()]);
+    draw();
+  })();
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === "sync" && Object.hasOwn(changes, DEX_KEY)) draw(dexFrom(changes[DEX_KEY]?.newValue));
-    if (area === "sync" && Object.hasOwn(changes, WARDROBE_KEY)) cow.setOutfit(wardrobeFrom(changes[WARDROBE_KEY]?.newValue).wearing);
+    if (area !== "sync") return;
+    if (Object.hasOwn(changes, DEX_KEY)) dex = dexFrom(changes[DEX_KEY]?.newValue);
+    if (Object.hasOwn(changes, WARDROBE_KEY)) wardrobe = wardrobeFrom(changes[WARDROBE_KEY]?.newValue);
+    if (Object.hasOwn(changes, DEX_KEY) || Object.hasOwn(changes, WARDROBE_KEY)) draw();
   });
 }
 
