@@ -1,6 +1,6 @@
 import { el } from "./dom";
 import { TOWER_HERE, TOWER_MAX, TOWER_MERGED } from "../core/cow-cues";
-import { actor, art, bubble, cowBody, cowWith, prop, SANS, type Show } from "./cow-parts";
+import { actor, art, bubble, cowBody, cowWith, otherCow, prop, SANS, type Show } from "./cow-parts";
 
 /**
  * The shows that greet a pull request the moment the viewer opens it, for what it is (a revert, mostly deletions, a
@@ -112,7 +112,7 @@ const demolition: Show = {
       actor("demolition-boom", el("span", {}, "💥")),
       crane,
       actor("demolition-sign", el("span", {}, "−4,000 lines")),
-      actor("demolition", bubble(moo), cowWith(prop("demolition-hat"))),
+      actor("demolition", bubble(moo), cowWith(prop("demolition-hat show-hat"))),
     ];
   },
 };
@@ -326,7 +326,7 @@ const milkBar: Show<[moo: string, ahead: string]> = {
     const parsed = Math.trunc(Number(ahead));
     const count = Number.isFinite(parsed) ? Math.min(MAX_AHEAD, Math.max(0, parsed)) : 0;
     const waiting = Array.from({ length: count }, (_, slot) => {
-      const cow = actor(slot === 0 ? "milkBar-cow milkBar-served" : "milkBar-cow", cowBody());
+      const cow = actor(slot === 0 ? "milkBar-cow milkBar-served" : "milkBar-cow", otherCow(cowBody()));
       cow.setAttribute("style", placeInLine(slot));
       return cow;
     });
@@ -482,7 +482,7 @@ const nightShift: Show = {
 @keyframes nightShift-moo { 0% { opacity: 0; } 40% { opacity: 1; } 74% { opacity: 0; } }
 `,
   build: (moo) => {
-    const cap = prop("nightShift-cap");
+    const cap = prop("nightShift-cap show-hat");
     cap.append(prop("nightShift-hat"), prop("nightShift-pom"));
     const candle = prop("nightShift-candle");
     candle.append(prop("nightShift-glow"), prop("nightShift-flame"), prop("nightShift-wax"));
@@ -613,7 +613,7 @@ const rooster: Show = {
     actor("rooster-sky"),
     actor("rooster-sun"),
     actor("rooster-fence", art(FENCE)),
-    actor("rooster", bubble(moo), cowWith(prop("rooster-comb"), prop("rooster-notes", "♪ ♫ ♪"))),
+    actor("rooster", bubble(moo), cowWith(prop("rooster-comb show-hat"), prop("rooster-notes", "♪ ♫ ♪"))),
   ],
 };
 
@@ -663,7 +663,7 @@ const newYear: Show = {
     el("span", { class: "newYear-burst newYear-b2" }),
     el("span", { class: "newYear-burst newYear-b3" }),
     el("span", { class: "actor newYear-year" }, String(new Date().getFullYear())),
-    actor("newYear", bubble(moo), cowWith(prop("newYear-hat"))),
+    actor("newYear", bubble(moo), cowWith(prop("newYear-hat show-hat"))),
   ],
 };
 
@@ -719,7 +719,7 @@ ${TOWER_KEYFRAMES}
     const cows = signs.map((sign, index) => {
       const here = sign.startsWith(TOWER_HERE);
       const merged = sign.endsWith(TOWER_MERGED);
-      const body = cowBody();
+      const body = here ? cowBody() : otherCow(cowBody());
       body.append(el("span", { class: "stackTower-sign" }, sign.slice(here ? TOWER_HERE.length : 0)));
       const cow = actor(`stackTower-cow stackTower-${index + 1}${here ? " stackTower-here" : ""}${merged ? " stackTower-merged" : ""}`, body);
       if (here) cow.prepend(bubble(moo));

@@ -1,5 +1,5 @@
 import { el } from "./dom";
-import { actor, art, bubble, cowBody, eyes, type Show } from "./cow-parts";
+import { actor, art, bubble, cowBody, eyes, otherCow, type Show } from "./cow-parts";
 
 /**
  * The shows that come as the viewer watches a pull request change: its checks fail, run or recover, its reviewers
@@ -92,12 +92,15 @@ const vet: Show = {
 }
 @keyframes vet-moo { 0% { opacity: 0; } 60% { opacity: 1; } 80%, 100% { opacity: 0; } }
 `,
-  build: (moo) => [
-    actor("vet-sign", el("span", {}, "✚ CI failed")),
-    actor("vet-patient", cowBody()),
-    actor("vet-pulse", art(VET_PULSE)),
-    actor("vet-doctor", bubble(moo), cowWith(prop("vet-scope", "🩺"), prop("vet-cap", "✚"))),
-  ],
+  build: (moo) => {
+    const doctor = otherCow(cowWith(prop("vet-scope", "🩺"), prop("vet-cap", "✚")));
+    return [
+      actor("vet-sign", el("span", {}, "✚ CI failed")),
+      actor("vet-patient", cowBody()),
+      actor("vet-pulse", art(VET_PULSE)),
+      actor("vet-doctor", bubble(moo), doctor),
+    ];
+  },
 };
 
 const VET_PULSE = String.raw`___/\  __/\/\___ ?
@@ -162,12 +165,15 @@ const cured: Show = {
 @keyframes cured-doctor { 0% { opacity: 0; } 6%, 90% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes cured-bow { 0%, 40%, 58%, 100% { rotate: 0deg; } 46%, 52% { rotate: 14deg; } }
 `,
-  build: (moo) => [
-    actor("cured-sign", el("span", {}, "✓ All checks passed")),
-    actor("cured-doctor", cowWith(prop("cured-scope", "🩺"))),
-    actor("cured-patient", bubble(moo), cowBody()),
-    actor("cured-spark", el("span", {}, "✨")),
-  ],
+  build: (moo) => {
+    const doctor = otherCow(cowWith(prop("cured-scope", "🩺")));
+    return [
+      actor("cured-sign", el("span", {}, "✓ All checks passed")),
+      actor("cured-doctor", doctor),
+      actor("cured-patient", bubble(moo), cowBody()),
+      actor("cured-spark", el("span", {}, "✨")),
+    ];
+  },
 };
 
 /** The treadmill under her: its handrail, and a belt whose treads run as she jogs. */
@@ -513,12 +519,15 @@ const salon: Show = {
 @keyframes salon-word { 0%, 46% { opacity: 0; scale: 0.5; } 48% { opacity: 1; scale: 1.3; } 56% { opacity: 1; scale: 1; } 60%, 100% { opacity: 0; } }
 @keyframes salon-moo { 0% { opacity: 0; } 54% { opacity: 1; } 76%, 100% { opacity: 0; } }
 `,
-  build: (moo) => [
-    actor("salon-pole", el("span", {}, "💈")),
-    actor("salon-chair", cowWith(prop("salon-hair", "ʃ")), art(SALON_CHAIR, "salon-seat")),
-    actor("salon-snip-word", el("span", {}, "snip.")),
-    actor("salon-stylist", bubble(moo), cowWith(prop("salon-scissors", "✂️"))),
-  ],
+  build: (moo) => {
+    const customer = otherCow(cowWith(prop("salon-hair", "ʃ")));
+    return [
+      actor("salon-pole", el("span", {}, "💈")),
+      actor("salon-chair", customer, art(SALON_CHAIR, "salon-seat")),
+      actor("salon-snip-word", el("span", {}, "snip.")),
+      actor("salon-stylist", bubble(moo), cowWith(prop("salon-scissors", "✂️"))),
+    ];
+  },
 };
 
 /**
@@ -644,9 +653,9 @@ const funeral: Show<[moo: string, branch: string]> = {
 `,
   build: (moo, branch) => {
     const mourner = el("div", { class: "funeral-mourner" });
-    mourner.append(bubble(moo), cowWith(prop("funeral-tear", "💧"), prop("funeral-hat", "🎩")));
+    mourner.append(bubble(moo), cowWith(prop("funeral-tear", "💧"), prop("funeral-hat show-hat", "🎩")));
     const row = el("div", { class: "funeral-row" });
-    row.append(...Array.from({ length: 4 }, () => cowWith(prop("funeral-hat", "🎩"))));
+    row.append(...Array.from({ length: 4 }, () => otherCow(cowWith(prop("funeral-hat", "🎩")))));
     const bearers = el("div", { class: "funeral-bearers" });
     bearers.append(art(coffin(branch), "funeral-coffin"), row);
     return [actor("funeral", mourner, bearers)];

@@ -1,5 +1,5 @@
 import { el } from "./dom";
-import { actor, art, bubble, cowBody, cowHead, cowWith, MONO, prop, SANS, type Show } from "./cow-parts";
+import { actor, art, bubble, cowBody, cowHead, cowWith, MONO, otherCow, prop, SANS, type Show } from "./cow-parts";
 
 /**
  * The cows that haul a huge diff in by a feat of strength or wonder, the legendary ones among them.
@@ -11,7 +11,7 @@ const CONVOY_FILES = ["index.ts", "api.ts", "README.md", "schema.sql", "app.css"
 
 /** @param file What it carries. @param className Its class. @returns A tiny cow with one file on her back. */
 function ant(file: string, className = "convoy-ant"): HTMLElement {
-  const tiny = cowBody();
+  const tiny = otherCow(cowBody());
   tiny.classList.add(className);
   tiny.firstElementChild?.append(el("span", { class: "convoy-file" }, `📄 ${file}`));
   return tiny;
@@ -713,7 +713,7 @@ const hoard: Show = {
       prop("hoard-sparkle", "✨"),
     );
     const cow = cowBody();
-    cow.firstElementChild?.append(prop("hoard-dollars", "$$"));
+    cow.firstElementChild?.append(prop("hoard-dollars show-eyes", "$$"));
     const lead = el("div", { class: "hoard-lead" });
     lead.append(bubble(moo), cow);
     return [
@@ -899,7 +899,7 @@ const butler: Show = {
       prop("butler-coat"),
       prop("butler-shirt"),
       prop("butler-chain"),
-      prop("butler-tie"),
+      prop("butler-tie show-neck"),
       prop("butler-glove"),
       prop("butler-glove"),
     );

@@ -3,6 +3,7 @@ import { type CowLook, isTrick, lineFor, MOMENTS, TRICKS } from "../core/cow";
 import { TOWER_HERE, TOWER_MERGED } from "../core/cow-cues";
 import { APPROVALS, conflictLinesFor, CONFLICTS, HAULS, isConflict } from "../core/cow-families";
 import type { CowRank } from "../core/cow-dex";
+import { type ItemId, ITEM_IDS, ITEMS, type Outfit, outfitFrom, type Slot, SLOTS } from "../core/wardrobe";
 import { APPROVAL_SHOWS } from "../ui/cow-approval-shows";
 import { DUEL_SHOWS } from "../ui/cow-duel-shows";
 import { FEAT_SHOWS } from "../ui/cow-feat-shows";
@@ -32,6 +33,20 @@ interface Args {
   look: CowLook | "none";
   /** What a show that takes more than her line says besides it; left out, an example. */
   extras?: string[];
+  /** What she wears from the shop, in each slot. */
+  head?: ItemId | "none";
+  eyes?: ItemId | "none";
+  neck?: ItemId | "none";
+}
+
+/** @param slot A slot. @returns The things that go in it, after none. */
+function slotOptions(slot: Slot): string[] {
+  return ["none", ...ITEM_IDS.filter((id) => ITEMS[id].slot === slot)];
+}
+
+/** @param args The story's slots. @returns Her outfit. */
+function outfitOf({ head, eyes, neck }: Pick<Args, "head" | "eyes" | "neck">): Outfit {
+  return outfitFrom({ head, eyes, neck });
 }
 
 const shows = Object.keys(SHOWS) as ShowName[];
@@ -68,12 +83,13 @@ let stage: MergeCow | undefined;
  * @returns A line that gives the canvas some height, with a button to play the show again, since the cows perform over
  *   the whole window.
  */
-function cow({ show, moment, moo, rank, look, extras }: Args): HTMLElement {
+function cow({ show, moment, moo, rank, look, extras, ...outfit }: Args): HTMLElement {
   stage?.stop();
   for (const previous of document.querySelectorAll("flohub-merge-cow")) previous.remove();
   stage = new MergeCow();
   stage.setRank(rank);
   stage.setLook(look === "none" ? null : look);
+  stage.setOutfit(outfitOf(outfit));
   const held = moment < 0 ? undefined : moment;
   stage.render(show, linesFor(show, moo, extras), held);
   const again = el("button", { type: "button" }, "Play again");
@@ -90,13 +106,16 @@ const meta = {
   title: "Fun/Cows",
   tags: ["autodocs"],
   render: cow,
-  args: { show: "walk", moment: -1, moo: "", rank: "calf", look: "none" },
+  args: { show: "walk", moment: -1, moo: "", rank: "calf", look: "none", head: "none", eyes: "none", neck: "none" },
   argTypes: {
     show: { control: "select", options: shows },
     moment: { control: { type: "range", min: -1, max: 1, step: 0.01 }, description: "Where to hold the show, from 0 to 1; -1 plays it." },
     moo: { control: "text", description: "What the cow says; empty takes the show's first line." },
     rank: { control: "inline-radio", options: ["calf", "bell", "beard"], description: "Her look after 100 and 500 merges." },
     look: { control: "inline-radio", options: ["none", "antlers", "horse"], description: "How the cows dress for the date: antlers all December, a horse on 1 April." },
+    head: { control: "select", options: slotOptions("head"), description: "What she wears on her head, from the shop." },
+    eyes: { control: "select", options: slotOptions("eyes"), description: "What she wears over her eyes." },
+    neck: { control: "select", options: slotOptions("neck"), description: "What she wears round her neck." },
   },
   parameters: {
     docs: {
@@ -145,9 +164,19 @@ function gallery(): HTMLElement {
   look.addEventListener("change", () => {
     herdStage.setLook(look.value === "" ? null : (look.value as CowLook));
   });
+  let outfit: Outfit = {};
+  const wardrobe = SLOTS.map((slot) => {
+    const pick = el("select", { "aria-label": `What she wears: ${slot}` });
+    pick.append(...slotOptions(slot).map((id) => el("option", { value: id }, id === "none" ? `Nothing (${slot})` : ITEMS[id as ItemId].name)));
+    pick.addEventListener("change", () => {
+      outfit = outfitFrom({ ...outfit, [slot]: pick.value });
+      herdStage.setOutfit(outfit);
+    });
+    return pick;
+  });
   const herd = cowBody();
   herd.style.font = "12px/1.15 monospace";
-  box.append(herd, rank, look);
+  box.append(herd, rank, look, ...wardrobe);
   for (const [title, note, names] of GALLERY) {
     const group = el("section");
     group.append(el("h3", { style: "margin: 0 0 2px;" }, `${title} (${names.length})`), el("p", { style: "margin: 0 0 8px; color: var(--fgColor-muted);" }, note));
@@ -426,6 +455,29 @@ export const AntlersAtTheVet: Story = { args: { show: "vet", look: "antlers", mo
 export const Horse: Story = { args: { look: "horse", moo: "Moo.", moment: 0.5 } };
 /** April Fools' horses lock horns over a merge conflict, cows' heads and all. */
 export const HorsesInAConflict: Story = { args: { show: "conflict", look: "horse", moment: 0.5 } };
+
+// What she wears from the shop.
+
+/** A hat, sunglasses and a scarf: she wears them in every show. */
+export const Dressed: Story = { args: { head: "topHat", eyes: "shades", neck: "scarf", moment: 0.5 } };
+
+/** The crown, the pixel shades and the medal, the dearest of each slot. */
+export const DressedToTheNines: Story = { args: { head: "crown", eyes: "pixelShades", neck: "medal", rank: "beard", moment: 0.5 } };
+
+/** At the vet, lying down: what she wears follows her pose. */
+export const DressedAtTheVet: Story = { args: { show: "vet", head: "cap", eyes: "shades", neck: "bow", moment: 0.5 } };
+
+/** In a conflict only she wears her things; the other cow wears nothing of hers. */
+export const DressedInAConflict: Story = { args: { show: "conflict", head: "topHat", eyes: "shades", neck: "scarf", moment: 0.5 } };
+
+/** The coronation puts its own crown on her: her hat gives way to it, her sunglasses stay. */
+export const DressedForTheCoronation: Story = { args: { show: "coronation", head: "topHat", eyes: "shades", neck: "bow", moment: 0.6 } };
+
+/** In a duel only she, on the left, wears her things. */
+export const DressedForADuel: Story = { args: { show: "standoff", head: "cap", eyes: "pixelShades", neck: "scarf", moment: 0.4 } };
+
+/** In December her hat replaces the antlers. */
+export const DressedInDecember: Story = { args: { look: "antlers", head: "flower", neck: "bow", moment: 0.5 } };
 /** Any moment of any show, held still: pick the show and move the slider. */
 export const Moment: Story = { args: { moment: 0.5 } };
 /** The longest line of all, for the speech bubble's width. */

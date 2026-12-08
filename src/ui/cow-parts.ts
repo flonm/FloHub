@@ -1,4 +1,5 @@
 import { el } from "./dom";
+import { SLOTS } from "../core/wardrobe";
 
 /**
  * A show a cow puts on: what it puts on the stage, its keyframes, and how long it lasts. Its lines are what the cows in
@@ -26,7 +27,7 @@ export interface Show<Lines extends string[] = [moo: string]> {
  *   until a show blinks them. She trots in `.cow`; a show turns, flips or lifts her by `.body` around it, so a pose never
  *   fights the trot. Her gold bell and beard hang hidden under her chin until she earns them, placed in her
  *   own font's units, so they stay under her chin when a show draws her smaller; her reindeer antlers and red nose
- *   wait hidden the same way for December.
+ *   wait hidden the same way for December, and what she wears from the shop, see {@link wearSpans}.
  */
 export function cowBody(look: { shut?: string; muzzle?: Node } = {}): HTMLElement {
   const cow = el("pre", { class: "cow" });
@@ -40,6 +41,7 @@ export function cowBody(look: { shut?: string; muzzle?: Node } = {}): HTMLElemen
     el("span", { class: "bell" }, "🔔"),
     el("span", { class: "antlers" }, String.raw`\|/  \|/`),
     el("span", { class: "nose" }),
+    ...wearSpans(),
   );
   const body = el("div", { class: "body" });
   body.append(cow);
@@ -49,7 +51,7 @@ export function cowBody(look: { shut?: string; muzzle?: Node } = {}): HTMLElemen
 /** @returns Only her head, facing the viewer, with eyes that can shut like {@link cowBody}'s. */
 export function cowHead(): HTMLElement {
   const head = el("pre", { class: "cow head" });
-  head.append(" ^__^\n (", eyes(), ")\n (__)");
+  head.append(" ^__^\n (", eyes(), ")\n (__)", ...wearSpans());
   const body = el("div", { class: "body" });
   body.append(head);
   return body;
@@ -111,5 +113,27 @@ export function prop(className: string, text?: string): HTMLElement {
 export function cowWith(...parts: HTMLElement[]): HTMLElement {
   const body = cowBody();
   body.append(...parts);
+  return body;
+}
+
+/** @param parts What it wears or holds. @returns A cow besides her, who wears nothing of hers, see {@link otherCow}. */
+export function otherCowWith(...parts: HTMLElement[]): HTMLElement {
+  return otherCow(cowWith(...parts));
+}
+
+/**
+ * @returns Where her outfit hangs on her: one empty span per slot, which the stage's styles fill with what she wears,
+ *   like her bell. They sit in her own font's units, so they follow every pose and a show that draws her smaller.
+ */
+function wearSpans(): HTMLElement[] {
+  return SLOTS.map((slot) => el("span", { class: `wear wear-${slot}`, "aria-hidden": "true" }));
+}
+
+/**
+ * @param body A cow a show draws besides her: one of a pair in a conflict, the herd in a parade.
+ * @returns The same cow, marked as another, who wears nothing of hers.
+ */
+export function otherCow(body: HTMLElement): HTMLElement {
+  body.classList.add("other");
   return body;
 }

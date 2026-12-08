@@ -8,6 +8,7 @@ import { assignEntry, knownEntries, loadProfiles, PROFILES_KEY, type Profiles, s
 import { type ProfileActions, renderProfileEditor } from "./ui/profile-view";
 import { FUN_KEY, funFrom, readFun, writeFun } from "./core/fun";
 import { lookOf } from "./core/cow";
+import { readWardrobe, WARDROBE_KEY, wardrobeFrom } from "./core/wardrobe";
 import { DEX_KEY, dexFrom, rankOf, readDex } from "./core/cow-dex";
 import { renderCowDex } from "./ui/cow-dex-view";
 import { MergeCow, playsOnStage } from "./ui/merge-cow";
@@ -100,8 +101,10 @@ if (dexBox) {
     );
   };
   void readDex().then(draw);
+  void readWardrobe().then((wardrobe) => cow.setOutfit(wardrobe.wearing));
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === "sync" && Object.hasOwn(changes, DEX_KEY)) draw(dexFrom(changes[DEX_KEY]?.newValue));
+    if (area === "sync" && Object.hasOwn(changes, WARDROBE_KEY)) cow.setOutfit(wardrobeFrom(changes[WARDROBE_KEY]?.newValue).wearing);
   });
 }
 

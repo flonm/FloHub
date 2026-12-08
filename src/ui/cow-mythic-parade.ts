@@ -1,4 +1,4 @@
-import { actor, bubble, cowHead, cowWith, noise, prop, SANS, type Show } from "./cow-parts";
+import { actor, bubble, cowHead, cowWith, noise, otherCow, otherCowWith, prop, SANS, type Show } from "./cow-parts";
 import { el } from "./dom";
 
 /** How long the film runs. */
@@ -174,7 +174,7 @@ function player(kind: (typeof BAND)[number]): HTMLElement {
     cymbals: [prop("parade-crash", "✸"), prop("parade-crash-word", "crash!"), prop("parade-cymbal parade-cymbal-a"), prop("parade-cymbal parade-cymbal-b")],
   };
   const member = el("div", { class: `parade-player parade-as-${kind}` });
-  member.append(cowWith(...parts[kind]));
+  member.append(otherCowWith(...parts[kind]));
   return member;
 }
 
@@ -183,7 +183,7 @@ function fan(index: number): HTMLElement {
   const [kind, text] = CHEERS[index] ?? ["flag", "✓"];
   const held = el("div", { class: `parade-${kind}` });
   held.append(el("span", { class: `parade-${kind}-cloth` }, text));
-  return actor(`parade-fan parade-fan-${index}`, held, cowHead());
+  return actor(`parade-fan parade-fan-${index}`, held, otherCow(cowHead()));
 }
 
 /** @param fw Which firework. @returns It: a rocket rising, a flash and its sparks. */
@@ -831,7 +831,7 @@ ${fireworkRules()}
       "parade-drummer",
       el("div", { class: "parade-roll" }, "drrrrrrrrr…"),
       el("div", { class: "parade-boom" }, "BOOM!"),
-      cowWith(prop("parade-drum"), prop("parade-stick parade-stick-a"), prop("parade-stick parade-stick-b")),
+      otherCowWith(prop("parade-drum"), prop("parade-stick parade-stick-a"), prop("parade-stick parade-stick-b")),
     );
     const band = actor("parade-band", ...BAND.map((kind) => player(kind)));
 
@@ -856,7 +856,7 @@ ${fireworkRules()}
     );
     const float = actor("parade-float", car);
 
-    const sweeper = actor("parade-sweeper", cowWith(prop("parade-cap"), prop("parade-broom"), prop("parade-pile"), prop("parade-dust", "∴")));
+    const sweeper = actor("parade-sweeper", otherCowWith(prop("parade-cap"), prop("parade-broom"), prop("parade-pile"), prop("parade-dust", "∴")));
     const bunting = PENNONS.map((_, i) => {
       const flag = el("div", { class: `parade-pennon parade-pennon-${i}` });
       flag.append(el("span"));

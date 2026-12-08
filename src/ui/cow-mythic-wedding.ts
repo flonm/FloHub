@@ -1,5 +1,5 @@
 import type { ConflictLines } from "../core/cow-families";
-import { actor, bubble, cowBody, cowHead, prop, SANS, type Show } from "./cow-parts";
+import { actor, bubble, cowBody, cowHead, otherCow, prop, SANS, type Show } from "./cow-parts";
 import { el } from "./dom";
 
 /** @param value A fraction of the show. @returns It as a keyframe percentage, rounded. */
@@ -98,7 +98,7 @@ function arch(): HTMLElement {
 function row(name: string, crier: number): HTMLElement {
   const heads = el("div", { class: `wedding-row wedding-row-${name}` });
   for (let index = 0; index < 3; index++) {
-    const head = cowHead();
+    const head = otherCow(cowHead());
     head.classList.add("wedding-guest");
     head.style.setProperty("--d", `${-((index * 3 + name.length) % 5) * 0.17}s`);
     if (index === crier) {
@@ -170,7 +170,7 @@ function burst(className: string, count: number, glyphs: string[], at: number, s
  * @returns One of the couple, with her angry brows, cursing, blush and stomping dust.
  */
 function spouse(side: "left" | "right", line: string, ...extras: HTMLElement[]): HTMLElement {
-  const body = cowBody();
+  const body = side === "left" ? cowBody() : otherCow(cowBody());
   body.append(prop("wedding-brow", String.raw`\/`), prop("wedding-grr", "#@!"), prop("wedding-blush"), prop("wedding-dust"), ...extras);
   return actor(`wedding-${side}`, bubble(line), body);
 }
@@ -772,7 +772,7 @@ ${poseKeyframes()}
         }),
       ),
     );
-    const officiantHead = cowHead();
+    const officiantHead = otherCow(cowHead());
     const robe = el("div", { class: "wedding-robe" });
     robe.append(el("div", { class: "wedding-book" }));
     const cake = actor(
@@ -802,7 +802,7 @@ ${poseKeyframes()}
         prop("wedding-can", ">>>>>>>"),
         prop("wedding-justmerged", "JUST MERGED ♥"),
       ),
-      spouse("left", left, prop("wedding-hat")),
+      spouse("left", left, prop("wedding-hat show-hat")),
       spouse("right", right, prop("wedding-veil"), prop("wedding-crown", "✿❀✿")),
       actor("wedding-trails", prop("wedding-trail", "♥"), prop("wedding-trail", "♥"), prop("wedding-trail", "♥")),
     );

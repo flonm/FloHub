@@ -2,7 +2,7 @@ import type { CowTrick } from "../core/cow";
 import { ascension } from "./cow-mythic-ascension";
 import { parade } from "./cow-mythic-parade";
 import { el } from "./dom";
-import { actor, art, bubble, cowBody, cowHead, type Show } from "./cow-parts";
+import { actor, art, bubble, cowBody, cowHead, otherCow, type Show } from "./cow-parts";
 import { PIXEL_COW_ANIMATIONS, PIXEL_COW_CELL, PIXEL_COW_FLASH_FRAME, PIXEL_COW_FPS, PIXEL_COW_SHEET } from "./pixel-cow";
 
 /** She walks across the bottom of the page, left to right. */
@@ -152,7 +152,7 @@ const stampede: Show = {
 @keyframes stampede-moo { 0% { opacity: 0; } 35% { opacity: 1; } }
 `,
   build: (moo) => [
-    ...Array.from({ length: HERD - 1 }, () => actor("stampede", cowBody())),
+    ...Array.from({ length: HERD - 1 }, () => actor("stampede", otherCow(cowBody()))),
     actor("stampede-last", bubble(moo), cowBody()),
   ],
 };
@@ -563,7 +563,7 @@ const mitosis: Show = {
   build: (moo) => {
     const notes = ["♪ moo", "♫ mooo", "♪ MOO", "♫ moo", "♪ mo", "♫ moooo", "♪ moo", "♫ MOOO"];
     const cows = MITOSIS.map(([x1, x2, x3, row], index) => {
-      const cow = actor("mitosis-cow", bubble(notes[index] ?? "♪"), cowBody());
+      const cow = actor("mitosis-cow", bubble(notes[index] ?? "♪"), index === 0 ? cowBody() : otherCow(cowBody()));
       cow.style.setProperty("--x1", `${x1}px`);
       cow.style.setProperty("--x2", `${x2}px`);
       cow.style.setProperty("--x3", `${x3}px`);
@@ -667,7 +667,7 @@ const synchro: Show = {
 `,
   build: (moo) => {
     const swimmers = [0, 1, 2].map((lane) => {
-      const swimmer = actor("synchro-swimmer", cowBody());
+      const swimmer = actor("synchro-swimmer", otherCow(cowBody()));
       swimmer.style.setProperty("--lane", String(lane));
       swimmer.querySelector<HTMLElement>(".body")?.style.setProperty("animation-delay", `${lane * 200}ms`);
       return swimmer;
@@ -833,7 +833,7 @@ const magician: Show = {
   build: (moo) =>
     MAGIC.map(({ scale, x, at }, index) => {
       const act = el("div", { class: "magician-act" });
-      const body = cowBody();
+      const body = index === 0 ? cowBody() : otherCow(cowBody());
       body.append(el("span", { class: "magician-wand" }, "/*"));
       act.append(body, art(HAT, "magician-hat"));
       act.append(el("span", { class: "magician-puff" }, "✨"));
@@ -902,7 +902,7 @@ const dj: Show = {
 `,
   build: (moo) => {
     const body = cowBody();
-    body.append(el("span", { class: "dj-phones" }, "🎧"));
+    body.append(el("span", { class: "dj-phones show-hat" }, "🎧"));
     const deck = el("div");
     deck.append(art("(", ""), el("span", { class: "dj-disc" }, "◉"), art(") ═══ ‖‖‖ ═══ (", ""), el("span", { class: "dj-disc" }, "◉"), art(")", ""));
     const notes = [

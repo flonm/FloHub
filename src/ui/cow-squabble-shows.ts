@@ -1,16 +1,6 @@
 import type { ConflictLines } from "../core/cow-families";
 import { el } from "./dom";
-import {
-  actor,
-  art,
-  bubble,
-  cowBody,
-  cowHead,
-  cowWith,
-  prop,
-  SANS,
-  type Show,
-} from "./cow-parts";
+import { actor, art, bubble, cowBody, cowHead, cowWith, otherCow, otherCowWith, prop, SANS, type Show } from "./cow-parts";
 
 /**
  * The squabbles over a merge conflict that need no props beyond what two cows can grab: everyday tussles.
@@ -79,7 +69,7 @@ const conflict: Show<ConflictLines> = {
   build: (moo, reply) => [
     actor("conflict-sign", el("span", {}, "💥 CONFLICT")),
     actor("conflict-cow conflict-left", bubble(moo), cowBody()),
-    actor("conflict-cow conflict-right", bubble(reply), cowBody()),
+    actor("conflict-cow conflict-right", bubble(reply), otherCow(cowBody())),
   ],
 };
 
@@ -254,7 +244,7 @@ ${onAndOff("tugOfWar-right", "right", "calc(50vw + 190px)", 18, 86)}
     actor(
       "tugOfWar-right",
       bubble(right),
-      cowWith(
+      otherCowWith(
         prop("tugOfWar-rope"),
         prop("tugOfWar-sweat", "💦"),
         prop("tugOfWar-dizzy", "💫"),
@@ -354,7 +344,7 @@ ${onAndOff("rockPaperScissors-right", "right", "calc(50vw + 128px)", 16, 86)}
     actor(
       "rockPaperScissors-right",
       bubble(right),
-      cowWith(prop("rockPaperScissors-fist", "✊")),
+      otherCowWith(prop("rockPaperScissors-fist", "✊")),
     ),
   ],
 };
@@ -488,7 +478,7 @@ ${onAndOff("pillowFight-right", "right", "calc(50vw + 30px)", 18, 84)}
     actor(
       "pillowFight-right",
       bubble(right),
-      cowWith(prop("pillowFight-pillow")),
+      otherCowWith(prop("pillowFight-pillow")),
     ),
     actor(
       "pillowFight-feathers",
@@ -632,7 +622,7 @@ ${says("lastSlice", 24, 32, 86)}
       actor(
         "lastSlice-right",
         bubble(right),
-        cowWith(prop("lastSlice-bite", "🍕"), prop("lastSlice-strand")),
+        otherCowWith(prop("lastSlice-bite", "🍕"), prop("lastSlice-strand")),
       ),
       actor("lastSlice-snap", el("span", {}, "💥")),
     ];
@@ -762,7 +752,7 @@ ${says("tennis", 24, 34, 86)}
     actor("tennis-court"),
     actor("tennis-net"),
     actor("tennis-left", bubble(left), cowWith(prop("tennis-racket"))),
-    actor("tennis-right", bubble(right), cowWith(prop("tennis-racket"))),
+    actor("tennis-right", bubble(right), otherCowWith(prop("tennis-racket"))),
     actor("tennis-ball", tennisBall()),
     actor("tennis-deuce", el("span", {}, "🎾 DEUCE")),
   ],
@@ -781,7 +771,7 @@ function judge(lag: number): HTMLElement {
     class: "beautyContest-judge",
     style: `--lag: ${lag}`,
   });
-  seat.append(el("span", { class: "beautyContest-card" }, "10"), cowHead());
+  seat.append(el("span", { class: "beautyContest-card" }, "10"), otherCow(cowHead()));
   return seat;
 }
 
@@ -917,7 +907,7 @@ ${onAndOff("beautyContest-left", "left", "calc(50vw - 330px)", 18, 84)}
       "beautyContest-left",
       bubble(left),
       cowWith(
-        prop("beautyContest-crown", "🌸🌼🌸"),
+        prop("beautyContest-crown show-hat", "🌸🌼🌸"),
         prop("beautyContest-lashes"),
         prop("beautyContest-lips"),
         prop("beautyContest-mirror", "🪞"),
@@ -936,7 +926,7 @@ ${onAndOff("beautyContest-left", "left", "calc(50vw - 330px)", 18, 84)}
     actor(
       "beautyContest-right",
       bubble(right),
-      cowWith(
+      otherCowWith(
         prop("beautyContest-shades", "🕶️"),
         prop("beautyContest-bow", "🎀"),
       ),
@@ -1105,7 +1095,7 @@ ${onAndOff("danceOff-right", "right", "calc(50vw + 158px)", 20, 86)}
       el("span", { class: "danceOff-ball" }, "🪩"),
     ),
     actor("danceOff-left", bubble(left), cowWith(...notes("left"))),
-    actor("danceOff-right", bubble(right), cowWith(...notes("right"))),
+    actor("danceOff-right", bubble(right), otherCowWith(...notes("right"))),
   ],
 };
 
