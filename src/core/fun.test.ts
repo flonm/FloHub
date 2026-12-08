@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { CHEERS, funFrom, pickByRoll, withCheer } from "./fun";
+import { CHEERS, funFrom, pickByRoll, rollFor, withCheer } from "./fun";
 
 describe("fun mode", () => {
   test.each<[unknown, boolean]>([
@@ -30,5 +30,39 @@ describe("fun mode", () => {
     [-0.5, "a"],
   ])("a roll of %p picks %p from three: the roll's share of the list, and a roll outside [0, 1) the first or the last", (roll, picked) => {
     expect(pickByRoll(["a", "b", "c"], roll)).toBe(picked);
+  });
+});
+
+describe("a roll that belongs to something", () => {
+  test("the same seed rolls the same number every time, so a reload can't roll again", () => {
+    expect(rollFor("octo-org/api#344 conflict")).toBe(rollFor("octo-org/api#344 conflict"));
+  });
+
+  test("another pull request or another topic rolls a number of its own", () => {
+    const rolls = new Set(["octo-org/api#344 conflict", "octo-org/api#345 conflict", "octo-org/api#344 haul", "octo-org/web#344 conflict"].map((seed) => rollFor(seed)));
+    expect(rolls.size).toBe(4);
+  });
+
+  test("an empty seed still rolls a number in [0, 1)", () => {
+    expect(rollFor("")).toBeGreaterThanOrEqual(0);
+    expect(rollFor("")).toBeLessThan(1);
+  });
+
+  test("over many pull requests the rolls spread evenly over [0, 1), so rare cows stay as rare as before", () => {
+    const pulls = 100_000;
+    const buckets = new Map<number, number>();
+    let lowest = 1;
+    for (let number = 1; number <= pulls; number++) {
+      const roll = rollFor(`octo-org/api#${number} approval`);
+      expect(roll).toBeGreaterThanOrEqual(0);
+      expect(roll).toBeLessThan(1);
+      const bucket = Math.floor(roll * 10);
+      buckets.set(bucket, (buckets.get(bucket) ?? 0) + 1);
+      lowest = Math.min(lowest, roll);
+    }
+    expect([...buckets.keys()].toSorted((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    for (const count of buckets.values()) expect(Math.abs(count / pulls - 0.1)).toBeLessThan(0.005);
+    // A mythic cow needs a roll in a sliver about a thousandth wide; the rolls reach that far down.
+    expect(lowest).toBeLessThan(0.0001);
   });
 });

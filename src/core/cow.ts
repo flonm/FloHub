@@ -305,12 +305,11 @@ export function lineFor(show: CowShow, roll: number): string {
 }
 
 /**
- * @param previous The trick she performed last time, which she never repeats.
- * @param roll A number in [0, 1), like `Math.random()`, that picks the trick.
+ * @param roll A number in [0, 1) that picks the trick: the pull request's own for the news, so it always brings the same one.
  * @returns A trick picked at random by the weights.
  */
-export function pickTrick(previous: CowTrick | undefined, roll: number): CowTrick {
-  return pickWeighted(TRICK_NAMES, (trick) => TRICKS[trick].weight ?? 1, previous, roll);
+export function pickTrick(roll: number): CowTrick {
+  return pickWeighted(TRICK_NAMES, (trick) => TRICKS[trick].weight ?? 1, roll);
 }
 
 /** How the cows dress for the date: reindeer antlers all December, and on 1 April every cow is a horse. */
