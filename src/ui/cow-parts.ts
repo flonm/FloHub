@@ -62,7 +62,7 @@ export function eyes(): HTMLElement {
  * @param parts What the actor is made of, top first.
  * @returns An actor on the stage.
  */
-export function actor(className: string, ...parts: HTMLElement[]): HTMLElement {
+export function actor(className: string, ...parts: Element[]): HTMLElement {
   const element = el("div", { class: `actor ${className}` });
   element.append(...parts);
   return element;
@@ -98,4 +98,11 @@ export function cowWith(...parts: HTMLElement[]): HTMLElement {
   const body = cowBody();
   body.append(...parts);
   return body;
+}
+
+/** @param tag An SVG element's name. @param attributes Its attributes. @returns The element, for a show to draw with. */
+export function svg(tag: string, attributes: Record<string, string>): SVGElement {
+  const element = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+  return element;
 }

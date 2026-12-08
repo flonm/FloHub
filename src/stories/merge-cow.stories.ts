@@ -1,10 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/html-vite";
 import { isTrick, lineFor, MOMENTS, TRICKS } from "../core/cow";
-import { conflictLinesFor, CONFLICTS, HAULS, isConflict } from "../core/cow-families";
+import { APPROVALS, conflictLinesFor, CONFLICTS, HAULS, isConflict } from "../core/cow-families";
 import type { CowRank } from "../core/cow-dex";
+import { APPROVAL_SHOWS } from "../ui/cow-approval-shows";
 import { DUEL_SHOWS } from "../ui/cow-duel-shows";
 import { FEAT_SHOWS } from "../ui/cow-feat-shows";
 import { ascension } from "../ui/cow-mythic-ascension";
+import { milkyWay } from "../ui/cow-mythic-milky-way";
 import { multiverse } from "../ui/cow-mythic-multiverse";
 import { parade } from "../ui/cow-mythic-parade";
 import { pyramid } from "../ui/cow-mythic-pyramid";
@@ -101,7 +103,12 @@ const GALLERY: [title: string, note: string, names: ShowName[]][] = [
   ["Arrivals and special merges", "Greeting a pull request on opening it, or a merge at a special time.", Object.keys(PULL_SHOWS) as ShowName[]],
   ["Merge conflicts", "One at random, by rarity, when a pull request conflicts with its base.", Object.keys({ ...SQUABBLE_SHOWS, ...DUEL_SHOWS, multiverse, wedding }) as ShowName[]],
   ["Heavy lifting", "One at random, by rarity, on opening a pull request of 2,000 changed lines or more.", Object.keys({ ...HAUL_SHOWS, ...FEAT_SHOWS, pyramid, woodenCow }) as ShowName[]],
-  ["Mythic", "About once in a thousand: two for merge conflicts, two for huge diffs, two merge tricks.", Object.keys({ multiverse, wedding, pyramid, woodenCow, ascension, parade }) as ShowName[]],
+  ["Approvals", "One at random, by rarity, when the viewer watches a reviewer approve the pull request.", Object.keys({ ...APPROVAL_SHOWS, milkyWay }) as ShowName[]],
+  [
+    "Mythic",
+    "About once in a thousand: two for merge conflicts, two for huge diffs, two merge tricks, one for approvals.",
+    Object.keys({ multiverse, wedding, pyramid, woodenCow, ascension, parade, milkyWay }) as ShowName[],
+  ],
 ];
 
 /**
@@ -214,8 +221,6 @@ export const Cured: Story = { args: { show: "cured" } };
 export const Treadmill: Story = { args: { show: "treadmill" } };
 /** The checks finished: she falls off the treadmill, worn out. */
 export const TreadmillDone: Story = { args: { show: "treadmillDone" } };
-/** Approved: a crown drops on her head and a trumpet plays. */
-export const Coronation: Story = { args: { show: "coronation" } };
 /** Changes requested: the judge bangs the gavel. */
 export const Judge: Story = { args: { show: "judge" } };
 /** The viewer asked a reviewer to look again: she flies back like a boomerang. */
@@ -328,6 +333,43 @@ export const Pyramid: Story = { args: { show: "pyramid" } };
 /** Mythic: a giant wooden cow, tagged as a small refactor, gets past review and lets out every file. */
 export const WoodenCow: Story = { args: { show: "woodenCow" } };
 
+// The approval cows, one picked by rarity when a reviewer approves.
+
+/** Common: a crown drops on her head and a trumpet plays. */
+export const Coronation: Story = { args: { show: "coronation" } };
+/** Common: a farmer cow brands APPROVED into a hay bale. */
+export const BrandingIron: Story = { args: { show: "brandingIron" } };
+/** Common: two cows clonk their cowbells together. */
+export const Cowbell: Story = { args: { show: "cowbell" } };
+/** Common: she chews her cud, jaw grinding, a blade of grass bobbing, then gulps. */
+export const Cud: Story = { args: { show: "cud" } };
+/** Common: she headbutts a hay bale into straw confetti. */
+export const HayConfetti: Story = { args: { show: "hayConfetti" } };
+/** Uncommon: two cows clink glasses of milk and get milk moustaches. */
+export const MilkToast: Story = { args: { show: "milkToast" } };
+/** Uncommon: a dairy inspector checks her over and stamps her GRADE A. */
+export const Inspector: Story = { args: { show: "inspector" } };
+/** Uncommon: a barn's bell rings and heads pop out of its windows to moo in a round. */
+export const BarnBell: Story = { args: { show: "barnBell" } };
+/** Uncommon: she bows on a stage while a row of cows claps. */
+export const UdderApplause: Story = { args: { show: "udderApplause" } };
+/** Uncommon: a calf's first wobbly steps, and her mother's happy tears. */
+export const FirstSteps: Story = { args: { show: "firstSteps" } };
+/** Rare: first prize at the county fair, a sheep and a pig sulking below. */
+export const BlueRibbon: Story = { args: { show: "blueRibbon" } };
+/** Rare: a slice with an LGTM pick tumbles out of a cheese wheel and into her mouth. */
+export const CheeseWheel: Story = { args: { show: "cheeseWheel" } };
+/** Rare: a weathervane with a cow on it spins and settles on ✓ merge. */
+export const Weathervane: Story = { args: { show: "weathervane" } };
+/** Legendary: at night she leaps clean over the moon. */
+export const OverTheMoon: Story = { args: { show: "overTheMoon" } };
+/** Legendary: the herd does a stadium wave and spells APPROVED!, the last card late. */
+export const HerdWave: Story = { args: { show: "herdWave" } };
+/** Legendary: a saucer flown by a cow beams a ✓ into a wheat field. */
+export const CropCircle: Story = { args: { show: "cropCircle" } };
+/** Mythic: milk tipped into the night sky becomes a galaxy, and a cow constellation winks. */
+export const MilkyWay: Story = { args: { show: "milkyWay" } };
+
 // Her look and her words.
 
 /** After 100 merges she wears a gold bell. */
@@ -340,7 +382,7 @@ export const Moment: Story = { args: { moment: 0.5 } };
 export const LongestMoo: Story = {
   args: {
     moment: 0.5,
-    moo: [...Object.values(TRICKS), ...Object.values(MOMENTS), ...Object.values(HAULS), ...Object.values(CONFLICTS).map((entry) => entry.pairs.flat())]
+    moo: [...Object.values(TRICKS), ...Object.values(MOMENTS), ...Object.values(HAULS), ...Object.values(APPROVALS), ...Object.values(CONFLICTS).map((entry) => entry.pairs.flat())]
       .flatMap((entry): readonly string[] => ("lines" in entry ? entry.lines : entry))
       .toSorted((a, b) => b.length - a.length)[0],
   },

@@ -26,7 +26,7 @@ import { interdiff } from "./core/interdiff";
 import { deriveStack } from "./core/stack";
 import { Toast } from "./ui/toast";
 import { type CowMoment, type CowShow, KONAMI, konamiStep, lineFor, showLabel } from "./core/cow";
-import { conflictLinesFor, type CowConflict, type CowHaul, pickConflict, pickHaul } from "./core/cow-families";
+import { conflictLinesFor, type CowApproval, type CowConflict, type CowHaul, pickApproval, pickConflict, pickHaul } from "./core/cow-families";
 import { aheadInQueue, arrivalMoment, carryFacts, conflictDue, type CowFacts, cowFactsOf, cowNews, countNits, dayOf, greetingFor, mergeMoment, NEWS_MOMENTS } from "./core/cow-cues";
 import { DEX_KEY, dexFrom, firstMythic, rankOf, readDex, recordShow } from "./core/cow-dex";
 import { FUN_KEY, funFrom, readFun } from "./core/fun";
@@ -125,6 +125,7 @@ let conflictShown = false;
 /** The conflict cow and the haul cow that came last, which don't come twice in a row. */
 let lastConflict: CowConflict | undefined;
 let lastHaul: CowHaul | undefined;
+let lastApproval: CowApproval | undefined;
 /** The pull request as GitHub last said, fresh, never from the cache: the cows only come for what GitHub just said. */
 let freshPull: { key: string; overview: Overview } | null = null;
 /** The night the night-shift cow last came, and the day the viewer last watched a merge, kept in local storage. */
@@ -490,8 +491,11 @@ function moo(): void {
     case "ready":
     case "failed":
     case "cured":
+    case "approved": {
+      approve();
+      break;
+    }
     case "changes":
-    case "approved":
     case "resolved": {
       say(NEWS_MOMENTS[news]);
     }
@@ -509,6 +513,13 @@ function squabble(): void {
 function haul(): void {
   const name = pickHaul(lastHaul, Math.random());
   lastHaul = name;
+  act(name, [lineFor(name, Math.random())]);
+}
+
+/** Sends one of the cows that celebrate an approval, picked at random by how rare each is. */
+function approve(): void {
+  const name = pickApproval(lastApproval, Math.random());
+  lastApproval = name;
   act(name, [lineFor(name, Math.random())]);
 }
 

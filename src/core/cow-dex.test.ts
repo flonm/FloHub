@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { type CowShow, MOMENT_NAMES, rarityOf, TRICK_NAMES } from "./cow";
-import { CONFLICT_NAMES, HAUL_NAMES } from "./cow-families";
+import { APPROVAL_NAMES, CONFLICT_NAMES, HAUL_NAMES } from "./cow-families";
 import { BEARD_MERGES, BELL_MERGES, type CowDex, DEX_KEY, dexFrom, dexPages, firstMythic, rankOf, recordShow, witness } from "./cow-dex";
 
 const EMPTY: CowDex = { seen: {}, merges: 0 };
@@ -53,9 +53,21 @@ describe("the cow collection", () => {
     expect(dexFrom(stored)).toEqual(stored);
   });
 
-  test("the pages list every trick, moment, conflict cow and haul cow, unnamed until found", () => {
-    const [tricks, moments, conflicts, hauls] = dexPages({ seen: { abduction: 2, vet: 1, partyHat: 1, fridge: 3, deadlift: 1 }, merges: 2 });
-    expect([tricks, moments, conflicts, hauls].map((page) => page?.title)).toEqual(["Merge tricks", "Moments", "Merge conflicts", "Heavy lifting"]);
+  test("the pages list every trick, moment, approval cow, conflict cow and haul cow, unnamed until found", () => {
+    const [tricks, moments, approvals, conflicts, hauls] = dexPages({
+      seen: { abduction: 2, vet: 1, brandingIron: 1, partyHat: 1, fridge: 3, deadlift: 1 },
+      merges: 2,
+    });
+    expect([tricks, moments, approvals, conflicts, hauls].map((page) => page?.title)).toEqual([
+      "Merge tricks",
+      "Moments",
+      "Approvals",
+      "Merge conflicts",
+      "Heavy lifting",
+    ]);
+    expect(approvals!.cards.map((card) => card.name)).toEqual(unhidden(APPROVAL_NAMES));
+    expect(approvals!.found).toBe(1);
+    expect(approvals!.hidden).toBe(true);
     expect(tricks!.cards.map((card) => card.name)).toEqual(unhidden(TRICK_NAMES));
     expect(moments!.cards.map((card) => card.name)).toEqual(MOMENT_NAMES);
     expect(conflicts!.cards.map((card) => card.name)).toEqual(unhidden(CONFLICT_NAMES));
@@ -67,8 +79,14 @@ describe("the cow collection", () => {
     expect(hauls!.cards.find((card) => card.name === "butler")).toEqual({ name: "butler", label: null, count: 0, rarity: "legendary" });
   });
 
+  test("a coronation counted while she was one of the moments is found on the approvals page", () => {
+    const [, moments, approvals] = dexPages(dexFrom({ seen: { coronation: 4 }, merges: 0 }));
+    expect(moments!.cards.map((card) => card.name)).not.toContain("coronation");
+    expect(approvals!.cards[0]).toEqual({ name: "coronation", label: "The coronation", count: 4, rarity: "common" });
+  });
+
   test("a mythic card stays off its page until found, and the page only says something is hidden", () => {
-    const [tricks, moments, conflicts, hauls] = dexPages({ seen: { wedding: 1 }, merges: 0 });
+    const [tricks, moments, , conflicts, hauls] = dexPages({ seen: { wedding: 1 }, merges: 0 });
     expect([tricks, moments, conflicts, hauls].map((page) => page?.hidden)).toEqual([true, false, true, true]);
     expect(conflicts!.cards.map((card) => card.name)).toContain("wedding");
     expect(conflicts!.cards.map((card) => card.name)).not.toContain("multiverse");

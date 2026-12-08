@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/html-vite";
 import { MOMENT_NAMES, TRICK_NAMES } from "../core/cow";
-import { CONFLICT_NAMES, HAUL_NAMES } from "../core/cow-families";
+import { APPROVAL_NAMES, CONFLICT_NAMES, HAUL_NAMES } from "../core/cow-families";
 import { BEARD_MERGES, BELL_MERGES, type CowDex } from "../core/cow-dex";
 import { renderCowDex } from "../ui/cow-dex-view";
 import { renderHammock, renderMailPile } from "../ui/inbox-cows";
@@ -38,6 +38,11 @@ export const SomeFound: Story = {
   render: () => collection({ seen: { walk: 4, gallop: 2, abduction: 1, conflict: 3, vet: 2, treadmill: 9, hammock: 1, fridge: 2 }, merges: 7 }),
 };
 
+/** A few approval cows found on their own page, the mythic Milky Way among them. */
+export const ApprovalsFound: Story = {
+  render: () => collection({ seen: { coronation: 6, cowbell: 2, firstSteps: 1, cheeseWheel: 1, herdWave: 1, milkyWay: 1 }, merges: 4 }),
+};
+
 /** One card of each rarity in both families; hover the legendary ones to see the foil follow the pointer. Mythic ones not found stay hidden. */
 export const EveryRarity: Story = {
   render: () =>
@@ -56,7 +61,7 @@ export const MythicFound: Story = {
 export const AllFound: Story = {
   render: () =>
     collection({
-      seen: Object.fromEntries([...TRICK_NAMES, ...MOMENT_NAMES, ...CONFLICT_NAMES, ...HAUL_NAMES].map((name, index) => [name, (index % 5) + 1])),
+      seen: Object.fromEntries([...TRICK_NAMES, ...MOMENT_NAMES, ...APPROVAL_NAMES, ...CONFLICT_NAMES, ...HAUL_NAMES].map((name, index) => [name, (index % 5) + 1])),
       merges: BEARD_MERGES,
     }),
 };

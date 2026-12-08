@@ -102,17 +102,19 @@ export function carryFacts(previous: CowFacts | undefined, next: CowFacts): CowF
 /** News a cow comes for, as the viewer watches the pull request change. */
 export type CowNews = "merged" | "queued" | "closed" | "ready" | "failed" | "cured" | "changes" | "approved" | "resolved" | "moved";
 
-/** What each piece of news brings, apart from the merge and the merge queue, which bring the merge cow's tricks. */
+/**
+ * What each piece of news brings, apart from the merge and the merge queue, which bring the merge cow's tricks, and an
+ * approval, which brings one of the approval cows.
+ */
 export const NEWS_MOMENTS = {
   closed: "funeral",
   ready: "debutante",
   failed: "vet",
   cured: "cured",
   changes: "judge",
-  approved: "coronation",
   resolved: "grazing",
   moved: "milkBar",
-} as const satisfies Record<Exclude<CowNews, "merged" | "queued">, CowMoment>;
+} as const satisfies Record<Exclude<CowNews, "merged" | "queued" | "approved">, CowMoment>;
 
 /**
  * @param previous Where the pull request stood last time the bar drew it, or undefined before it knew.
