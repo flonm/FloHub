@@ -261,7 +261,7 @@ describe("the time of day", () => {
 });
 
 describe("the cow that celebrates a merge", () => {
-  // 1 December 2026 is a Tuesday; 4 December a Friday.
+  // 1 December 2026 is a Tuesday; 4 December a Friday; 1 January 2027 a Friday too.
   const CONTEXT: MergeContext = { now: new Date(2026, 11, 1, 15, 0), viewer: "mona", author: "mona", mergedBy: "mona", lastMergeDay: "2026-12-01" };
 
   test.each<[string, Partial<MergeContext>, ReturnType<typeof mergeMoment>]>([
@@ -277,6 +277,11 @@ describe("the cow that celebrates a merge", () => {
     ["the first merge ever, in the morning", { now: new Date(2026, 11, 1, 9, 0), lastMergeDay: null }, "rooster"],
     ["someone else merges the viewer's on a Friday afternoon", { now: new Date(2026, 11, 4, 16, 0), mergedBy: "hubot" }, "stork"],
     ["the first merge of a Friday, after 2 pm", { now: new Date(2026, 11, 4, 15, 0), lastMergeDay: null }, "panic"],
+    ["the first merge of 1 January, in the morning", { now: new Date(2027, 0, 1, 9, 0) }, "newYear"],
+    ["the first merge of 1 January, on a Friday afternoon", { now: new Date(2027, 0, 1, 15, 0) }, "newYear"],
+    ["the second merge of 1 January, in the morning", { now: new Date(2027, 0, 1, 9, 0), lastMergeDay: "2027-01-01" }, null],
+    ["someone else merges the viewer's on 1 January", { now: new Date(2027, 0, 1, 9, 0), mergedBy: "hubot" }, "stork"],
+    ["the first merge of 2 January, in the morning", { now: new Date(2027, 0, 2, 9, 0) }, "rooster"],
   ])("when %s, it is %p", (_, changes, moment) => {
     expect(mergeMoment({ ...CONTEXT, ...changes })).toBe(moment);
   });

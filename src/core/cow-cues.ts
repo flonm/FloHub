@@ -280,13 +280,15 @@ export interface MergeContext {
 /**
  * @param context Who merged whose pull request, when.
  * @returns The moment that celebrates the merge in place of a trick: the stork when someone else merged the viewer's
- *   pull request, the panic on a Friday afternoon, the rooster for the first merge of a morning; null for a trick. The rooster
- *   keeps to mornings, so a viewer who merges once a day still sees tricks.
+ *   pull request, fireworks for the first merge of a new year, the panic on a Friday afternoon, the rooster for the first
+ *   merge of a morning; null for a trick. The rooster keeps to mornings, so a viewer who merges once a day still sees tricks.
  */
-export function mergeMoment(context: MergeContext): Extract<CowMoment, "stork" | "panic" | "rooster"> | null {
+export function mergeMoment(context: MergeContext): Extract<CowMoment, "stork" | "newYear" | "panic" | "rooster"> | null {
   const { now, viewer, author, mergedBy, lastMergeDay } = context;
   if (author === viewer && mergedBy !== null && mergedBy !== viewer) return "stork";
+  const firstToday = lastMergeDay !== dayOf(now);
+  if (now.getMonth() === 0 && now.getDate() === 1 && firstToday) return "newYear";
   if (now.getDay() === 5 && now.getHours() >= 14) return "panic";
-  if (now.getHours() < 12 && lastMergeDay !== dayOf(now)) return "rooster";
+  if (now.getHours() < 12 && firstToday) return "rooster";
   return null;
 }

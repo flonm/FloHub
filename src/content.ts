@@ -25,7 +25,7 @@ import { nameList, pokeMessage, rangeFileStats, type StandingVerdict, staleRevie
 import { interdiff } from "./core/interdiff";
 import { deriveStack } from "./core/stack";
 import { Toast } from "./ui/toast";
-import { type CowMoment, type CowShow, KONAMI, konamiStep, lineFor, showLabel } from "./core/cow";
+import { type CowMoment, type CowShow, KONAMI, konamiStep, lineFor, lookOf, showLabel } from "./core/cow";
 import { conflictLinesFor, type CowApproval, type CowConflict, type CowHaul, pickApproval, pickConflict, pickHaul } from "./core/cow-families";
 import { aheadInQueue, arrivalMoment, carryFacts, conflictDue, type CowFacts, cowFactsOf, cowNews, countNits, dayOf, greetingFor, mergeMoment, newsCow } from "./core/cow-cues";
 import { DEX_KEY, dexFrom, firstMythic, rankOf, readDex, recordShow } from "./core/cow-dex";
@@ -459,6 +459,8 @@ function moo(): void {
     cow.stop();
     return;
   }
+  // Read the date each time, for a tab left open over midnight into December or April Fools' Day.
+  cow.setLook(lookOf(new Date()));
   const open = facts.state === "open" || facts.state === "draft";
   const running = open && facts.checks === "running";
   cow.treadmill(running, lineFor(running ? "treadmill" : "treadmillDone", Math.random()), (corner) => witness(corner));
@@ -581,7 +583,7 @@ function greetPull(raw: NonNullable<NonNullable<Overview["repository"]>["pullReq
 
 /**
  * Celebrates a merge or a pull request joining the merge queue: with a trick, or for a merge, the stork, the Friday
- * panic or the rooster when the moment calls for one; and a toast that says it in words.
+ * panic, the rooster or New Year's fireworks when the moment calls for one; and a toast that says it in words.
  */
 function celebrate(news: "merged" | "queued", author: string | null, mergedBy: string | null, viewer: string): void {
   if (!current) return;
@@ -615,6 +617,7 @@ function act<Name extends Exclude<ShowName, "treadmill" | "treadmillDone"> & Cow
   merge = false,
   watched?: () => void,
 ): void {
+  cow.setLook(lookOf(new Date()));
   cow.show(name, lines, () => {
     witness(name, merge);
     watched?.();

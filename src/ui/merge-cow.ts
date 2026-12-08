@@ -1,4 +1,4 @@
-import { type CowShow, type CowTrick, lineFor, pickTrick } from "../core/cow";
+import { type CowLook, type CowShow, type CowTrick, lineFor, pickTrick } from "../core/cow";
 import { type ConflictLines, conflictLinesFor, type CowApproval, type CowConflict, type CowHaul, isConflict } from "../core/cow-families";
 import type { CowRank } from "../core/cow-dex";
 import { WatchTimer } from "../core/watch-timer";
@@ -114,6 +114,27 @@ pre {
 }
 :host([data-rank="bell"]) .bell, :host([data-rank="beard"]) .bell, :host([data-rank="beard"]) .beard { display: block; }
 :host([data-rank="beard"]) .bell { left: calc(12px + 9.6em); top: calc(6px + 3.5em); }
+/*
+ * The date's look. In December she wears reindeer antlers over her ^__^ (columns 12 to 15 of her first line) and a red
+ * nose on her muzzle, placed in her own font's units like the bell. On 1 April every cow is a horse: her own lines turn
+ * invisible and a horse is drawn over them in the same box, so every show's poses and props still move her. The rival
+ * bull and the wooden cow's sentry stay what they are: they are other animals drawn in her box.
+ */
+.antlers, .nose { position: absolute; display: none; line-height: 1; }
+.antlers { left: calc(12px + 6em); top: calc(6px - 1.05em); color: var(--fgColor-attention, #9a6700); font-weight: 700; white-space: pre; }
+.nose { left: calc(12px + 7.95em); top: calc(6px + 2.45em); width: 0.55em; height: 0.55em; border-radius: 50%; background: #d1242f; box-shadow: 0 0 6px #ff4d4d; }
+:host([data-look="antlers"]) .antlers, :host([data-look="antlers"]) .nose { display: block; }
+:host([data-look="horse"]) .cow:not(.bull-hide, .woodenCow-sentry) { color: transparent; }
+:host([data-look="horse"]) .cow:not(.bull-hide, .woodenCow-sentry)::before {
+  content: "           ,/|\\A     _____/ o \\\\\\A ~~~(        /_)\\A    | ,----||\\A    ||     ||";
+  position: absolute;
+  inset: 0 auto auto 0;
+  /* Her own padding, so the horse lands on her lines in every show, also those that draw her without any. */
+  padding: inherit;
+  color: var(--fgColor-default, #1f2328);
+  white-space: pre;
+}
+:host([data-look="horse"]) .cow.head::before { content: "  ,/|\\A / o \\\\\\A(_  /"; }
 .eyes .shut { position: absolute; inset: 0; opacity: 0; }
 @keyframes trot { from { translate: 0 0; } to { translate: 0 -3px; } }
 /* Two blinks a little before and after the middle of a show, for her eyes to run over its length. */
@@ -182,6 +203,12 @@ export class MergeCow {
         this.replayTimer?.pause();
       }
     });
+  }
+
+  /** @param look How the cows dress for the date, or null for no costume. */
+  setLook(look: CowLook | null): void {
+    if (look) this.host.dataset.look = look;
+    else delete this.host.dataset.look;
   }
 
   /** @param rank How the merge cow looks after the merges she saw: with a gold bell, a beard, or neither. */
