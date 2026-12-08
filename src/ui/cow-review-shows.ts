@@ -232,6 +232,41 @@ const treadmill: Show = {
   build: (moo) => [treadmillRig(moo, true, "treadmill")],
 };
 
+/** The deckchair she lies in beside the treadmill, its canvas sagging under her. */
+const DECKCHAIR = String.raw`\\__________//
+ \\        //
+  ''      ''`;
+
+/**
+ * Five minutes on the treadmill and the checks still run: the belt runs on, empty, while she lies in a deckchair
+ * beside it with her eyes shut, round after round, until they are done.
+ */
+const deckchair: Show = {
+  ms: 6000,
+  loop: true,
+  css: `${TREADMILL_CSS}
+.deckchair .treadmill-stand { align-items: flex-end; }
+.deckchair-lounge { position: relative; display: flex; flex-direction: column; align-items: flex-start; margin-left: 18px; }
+.deckchair-lounge .cow { animation: none; rotate: -14deg; transform-origin: 0 100%; }
+.deckchair-lounge .open { opacity: 0; }
+.deckchair-lounge .shut { opacity: 1; }
+.deckchair-chair { margin-top: -18px; color: var(--fgColor-muted, #59636e); }
+.deckchair-zz { position: absolute; right: -8px; top: -22px; color: var(--fgColor-muted, #59636e); font: 700 16px/1 ${SANS}; animation: deckchair-zz 2s ease-in-out infinite; }
+.deckchair .moo { animation: deckchair-moo var(--show) step-end infinite; }
+@keyframes deckchair-zz { 0% { opacity: 0; translate: 0 6px; } 50% { opacity: 1; } 100% { opacity: 0; translate: 10px -12px; } }
+@keyframes deckchair-moo { 0% { opacity: 1; } 50%, 100% { opacity: 0; } }
+`,
+  build: (moo) => {
+    const runner = el("div", { class: "treadmill-runner" });
+    runner.append(treadmillMachine(true));
+    const lounge = el("div", { class: "deckchair-lounge" });
+    lounge.append(el("span", { class: "deckchair-zz" }, "z z z"), cowBody(), art(DECKCHAIR, "deckchair-chair"));
+    const stand = el("div", { class: "treadmill-stand" });
+    stand.append(runner, art(TREADMILL_RAIL, "treadmill-rail"), lounge);
+    return [actor("treadmill-rig deckchair", bubble(moo), stand)];
+  },
+};
+
 /**
  * The checks are done: the belt flings her backwards off the treadmill. She lies on her back with her eyes shut,
  * huffing, and then the corner fades.
@@ -692,6 +727,8 @@ export const REVIEW_SHOWS = {
   cured,
   /** She runs in the corner while the checks run, round after round. */
   treadmill,
+  /** She lies in a deckchair beside it once she gave up on it, round after round. */
+  deckchair,
   /** She falls off the treadmill, worn out, when the checks are done. */
   treadmillDone,
   judge,
