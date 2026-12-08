@@ -476,6 +476,12 @@ export const DressedForTheCoronation: Story = { args: { show: "coronation", head
 /** In a duel only she, on the left, wears her things. */
 export const DressedForADuel: Story = { args: { show: "standoff", head: "cap", eyes: "pixelShades", neck: "scarf", moment: 0.4 } };
 
+/** The weathervane draws her small and without padding: what she wears still sits on her. */
+export const DressedOnTheWeathervane: Story = { args: { show: "weathervane", head: "cap", eyes: "pixelShades", neck: "bow", moment: 0.5 } };
+
+/** On 1 April the horse wears her things too. */
+export const DressedAsAHorse: Story = { args: { look: "horse", head: "topHat", eyes: "shades", neck: "scarf", moment: 0.5 } };
+
 /** In December her hat replaces the antlers. */
 export const DressedInDecember: Story = { args: { look: "antlers", head: "flower", neck: "bow", moment: 0.5 } };
 /** Any moment of any show, held still: pick the show and move the slider. */

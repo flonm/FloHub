@@ -165,7 +165,8 @@ const minimalist: Show = {
   build: (moo) => {
     const label = el("div", {});
     label.append(el("strong", {}, "Untitled (+1 −1)"), el("br"), "Cow, turtleneck, a single blade of grass.", el("br"), "On loan from main.");
-    return [actor("minimalist-label", label), actor("minimalist", bubble(moo), cowWith(prop("minimalist-grass")))];
+    const her = turtleneck(cowWith(prop("minimalist-grass")));
+    return [actor("minimalist-label", label), actor("minimalist", bubble(moo), her)];
   },
 };
 
@@ -770,7 +771,7 @@ const deliveryVan: Show<[moo: string, crate: string]> = {
 |  [::]  bot  ->  |  __\
 '-(o)----------(o)-----'`)),
     actor("deliveryVan-crate", el("span", {}, `📦 ${crate}`)),
-    actor("deliveryVan-cow", bubble(moo), cowBody({ muzzle: el("span", {}, "[__]") })),
+    actor("deliveryVan-cow", bubble(moo), robot()),
   ],
 };
 
@@ -861,3 +862,14 @@ export const PULL_SHOWS = {
   /** Her line, then the release's tag, painted on the ship's hull. */
   shipLaunch,
 };
+
+/** @returns The robot cow the bot sends with its crate: not her, so she wears nothing of hers. */
+function robot(): HTMLElement {
+  return otherCow(cowBody({ muzzle: el("span", {}, "[__]") }));
+}
+
+/** @param her The minimalist. @returns Her, her black turtleneck taking the place of what she wears round her neck. */
+function turtleneck(her: HTMLElement): HTMLElement {
+  her.classList.add("show-neck");
+  return her;
+}

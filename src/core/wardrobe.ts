@@ -28,7 +28,7 @@ export const ITEMS = {
   topHat: { name: "Top hat", slot: "head", glyph: "🎩", price: 700, requires: "bell" },
   crown: { name: "Crown", slot: "head", glyph: "👑", price: 1500, requires: "mythic" },
   shades: { name: "Sunglasses", slot: "eyes", glyph: "🕶️", price: 250 },
-  pixelShades: { name: "Deal with it", slot: "eyes", glyph: "⌐■-■", price: 900, requires: "legendary" },
+  pixelShades: { name: "Deal with it", slot: "eyes", glyph: "⌐■■", price: 900, requires: "legendary" },
   bow: { name: "Bow", slot: "neck", glyph: "🎀", price: 100 },
   scarf: { name: "Scarf", slot: "neck", glyph: "🧣", price: 300 },
   medal: { name: "Gold medal", slot: "neck", glyph: "🏅", price: 1200, requires: "beard" },
