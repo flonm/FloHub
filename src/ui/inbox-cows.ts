@@ -72,7 +72,7 @@ function card(name: CowMoment, className: string, art: HTMLElement[], text: HTML
 }
 
 /**
- * @param waiting How many pull requests wait on the viewer.
+ * @param waiting How many reviews wait on the viewer.
  * @returns The merge cow as a pet at the top of the inbox in fun mode: hungry while reviews wait on the viewer, a pip
  *   of her meter emptier for every two, and fed and content once none does.
  */

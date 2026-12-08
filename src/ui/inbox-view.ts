@@ -1,5 +1,5 @@
 import { formatAge } from "../core/age";
-import { sunny } from "../core/inbox-mood";
+import { REVIEW_CATEGORIES, sunny } from "../core/inbox-mood";
 import { renderHungryCow, renderSunny } from "./inbox-cows";
 import { INBOX_PERIOD_MINUTES } from "../api/inbox-sync";
 import type { FailureCode } from "../api/github";
@@ -235,7 +235,7 @@ export function renderInbox(state: InboxViewState, actions: InboxViewActions): H
   if (!state.fun) return sections;
   // In fun mode the merge cow lives at the top as a pet, hungry for the reviews of the viewer's turn, with the
   // weather above her while their own pull requests all pass.
-  const waiting = markParts("you", SECTION_CATEGORIES.you, categories, state).total;
+  const waiting = markParts("you", REVIEW_CATEGORIES, categories, state).total;
   return [...(sunny(inbox) ? [renderSunny()] : []), renderHungryCow(waiting), ...sections];
 }
 

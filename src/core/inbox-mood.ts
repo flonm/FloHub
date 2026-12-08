@@ -1,13 +1,19 @@
-import type { Inbox } from "./inbox";
+import type { Inbox, InboxCategory } from "./inbox";
 
 /** How many pips the hungry cow's meter has: all lit when she is full. */
 export const FULL = 5;
+
+/**
+ * The categories of the viewer's turn that are reviews, which the hungry cow eats: their own pull requests, to fix, to
+ * ask a review for or to merge, are no snack.
+ */
+export const REVIEW_CATEGORIES: readonly InboxCategory[] = ["rerequested", "requested", "replies", "pushed"];
 
 /** How many reviews waiting on the viewer empty one pip. */
 const REVIEWS_A_PIP = 2;
 
 /**
- * @param waiting How many pull requests wait on the viewer.
+ * @param waiting How many reviews wait on the viewer.
  * @returns How full the inbox's cow is, from {@link FULL} with nothing waiting down to 0, one pip less for every two
  *   reviews.
  */

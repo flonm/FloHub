@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import type { InboxGroup, InboxPull } from "./inbox";
-import { FULL, fullness, sunny } from "./inbox-mood";
+import { type InboxGroup, type InboxPull, SECTION_CATEGORIES } from "./inbox";
+import { FULL, fullness, REVIEW_CATEGORIES, sunny } from "./inbox-mood";
 
 /** @param fields What sets the pull request apart. @returns An open pull request in the viewer's inbox. */
 function pull(fields: Partial<InboxPull>): InboxPull {
@@ -36,6 +36,11 @@ describe("the hungry cow's meter", () => {
   ])("%s", (_name, waiting, expected) => {
     expect(fullness(waiting)).toBe(expected);
   });
+});
+
+test("the hungry cow eats the reviews of the viewer's turn, not their own pull requests", () => {
+  expect(SECTION_CATEGORIES.you.filter((category) => REVIEW_CATEGORIES.includes(category))).toEqual([...REVIEW_CATEGORIES]);
+  expect(REVIEW_CATEGORIES).not.toContainAnyValues(["fix", "ask", "merge"]);
 });
 
 describe("the weather over the inbox", () => {
