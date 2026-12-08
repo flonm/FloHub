@@ -27,12 +27,14 @@ export interface Show<Lines extends string[] = [moo: string]> {
  *   fights the trot. Her gold bell and beard hang hidden under her chin until she earns them, placed in her
  *   own font's units, so they stay under her chin when a show draws her smaller.
  */
-export function cowBody(): HTMLElement {
+export function cowBody(look: { shut?: string; muzzle?: Node } = {}): HTMLElement {
   const cow = el("pre", { class: "cow" });
   cow.append(
     "            ^__^\n    _______/(",
-    eyes(),
-    ")\n/\\/(       /(__)\n   | w----||\n   ||     ||",
+    eyes(look.shut),
+    ")\n/\\/(       /",
+    look.muzzle ?? "(__)",
+    "\n   | w----||\n   ||     ||",
     el("span", { class: "beard" }),
     el("span", { class: "bell" }, "🔔"),
   );
@@ -50,10 +52,10 @@ export function cowHead(): HTMLElement {
   return body;
 }
 
-/** @returns Her eyes, open, with shut ones lying hidden over them. */
-export function eyes(): HTMLElement {
+/** @param shut How her shut eyes look. @returns Her eyes, open, with shut ones lying hidden over them. */
+export function eyes(shut = "--"): HTMLElement {
   const both = el("span", { class: "eyes" });
-  both.append(el("span", { class: "open" }, "oo"), el("span", { class: "shut" }, "--"));
+  both.append(el("span", { class: "open" }, "oo"), el("span", { class: "shut" }, shut));
   return both;
 }
 
@@ -62,7 +64,7 @@ export function eyes(): HTMLElement {
  * @param parts What the actor is made of, top first.
  * @returns An actor on the stage.
  */
-export function actor(className: string, ...parts: HTMLElement[]): HTMLElement {
+export function actor(className: string, ...parts: Element[]): HTMLElement {
   const element = el("div", { class: `actor ${className}` });
   element.append(...parts);
   return element;
@@ -76,6 +78,15 @@ export function bubble(moo: string): HTMLElement {
 /** @param text ASCII art. @param className Its class, if any. @returns The art, as a prop on the stage. */
 export function art(text: string, className?: string): HTMLElement {
   return el("pre", className ? { class: className } : {}, text);
+}
+
+/** The monospace font GitHub uses, for code and ASCII art. */
+export const MONO = "var(--fontStack-monospace, ui-monospace, SFMono-Regular, Menlo, monospace)";
+
+/** @param seed Any number. @returns A number from 0 to 1 that looks random but is the same every time, so a show looks the same every time. */
+export function noise(seed: number): number {
+  const x = Math.sin(seed * 12.9898 + 78.233) * 43_758.5453;
+  return x - Math.floor(x);
 }
 
 /** The sans-serif font GitHub uses, for signs. */

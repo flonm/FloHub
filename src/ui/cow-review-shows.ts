@@ -3,7 +3,7 @@ import { actor, art, bubble, cowBody, eyes, type Show } from "./cow-parts";
 
 /**
  * The shows that come as the viewer watches a pull request change: its checks fail, run or recover, its reviewers
- * approve or request changes, its threads get resolved, it leaves draft, gets closed, or someone else merges the
+ * request changes, its threads get resolved, it leaves draft, gets closed, or someone else merges the
  * viewer's own.
  */
 
@@ -261,65 +261,6 @@ const treadmillDone: Show = {
 @keyframes treadmillDone-fade { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
 `,
   build: (moo) => [treadmillRig(moo, false, "treadmillDone")],
-};
-
-/**
- * Approved: she walks to the middle, a crown drops onto her head, a trumpeter plays a fanfare, and she curtsies, then
- * walks off wearing it.
- */
-const coronation: Show = {
-  ms: 7500,
-  css: `
-.coronation { animation: coronation var(--show) both; }
-.coronation .body { transform-origin: 50% 100%; animation: coronation-curtsy var(--show) both; }
-.coronation .moo { margin-bottom: 30px; animation: coronation-moo var(--show) step-end both; }
-.coronation-crown { position: absolute; left: 96px; top: -24px; font-size: 26px; animation: coronation-crown var(--show) both; }
-.coronation-herald { left: calc(50vw + 140px); animation: coronation-herald var(--show) both; }
-.coronation-herald .cow { scale: -1 1; }
-.coronation-herald .body { transform-origin: 50% 100%; animation: coronation-blow var(--show) both; }
-.coronation-trumpet { position: absolute; left: -30px; top: 26px; font-size: 26px; }
-.coronation-notes {
-  left: calc(50vw + 70px);
-  bottom: 110px;
-  color: var(--fgColor-attention, #9a6700);
-  font: 700 22px/1 ${SANS};
-  animation: coronation-notes var(--show) both;
-}
-@keyframes coronation {
-  0% { transform: translateX(var(--offstage-left)); animation-timing-function: ease-out; }
-  24%, 74% { transform: translateX(calc(50vw - 150px)); animation-timing-function: ease-in; }
-  100% { transform: translateX(var(--offstage-right)); }
-}
-@keyframes coronation-crown {
-  0%, 26% { opacity: 0; translate: 0 -70vh; animation-timing-function: ease-in; }
-  27% { opacity: 1; translate: 0 -70vh; animation-timing-function: ease-in; }
-  36% { translate: 0 0; rotate: 0deg; }
-  38% { translate: 0 -10px; rotate: -8deg; }
-  40%, 100% { opacity: 1; translate: 0 0; rotate: 0deg; }
-}
-@keyframes coronation-curtsy {
-  0%, 54%, 68%, 100% { scale: 1 1; rotate: 0deg; }
-  58%, 64% { scale: 1.04 0.86; rotate: 6deg; }
-}
-@keyframes coronation-moo { 0% { opacity: 0; } 42% { opacity: 1; } 76% { opacity: 0; } }
-@keyframes coronation-herald { 0%, 14% { opacity: 0; } 20%, 76% { opacity: 1; } 84%, 100% { opacity: 0; } }
-@keyframes coronation-blow {
-  0%, 22%, 40%, 100% { scale: 1; }
-  26%, 30%, 34% { scale: 1.08 0.96; }
-  28%, 32%, 36% { scale: 0.98 1.04; }
-}
-@keyframes coronation-notes {
-  0%, 22% { opacity: 0; translate: 0 0; }
-  26% { opacity: 1; translate: 0 0; }
-  42% { opacity: 1; translate: -20px -50px; }
-  50%, 100% { opacity: 0; translate: -30px -80px; }
-}
-`,
-  build: (moo) => [
-    actor("coronation", bubble(moo), cowWith(prop("coronation-crown", "👑"))),
-    actor("coronation-herald", cowWith(prop("coronation-trumpet", "📯"))),
-    actor("coronation-notes", el("span", {}, "♪ ♫ ♪")),
-  ],
 };
 
 /** @returns The judge in her wig, peering over the bench, eyes that can blink. */
@@ -753,7 +694,6 @@ export const REVIEW_SHOWS = {
   treadmill,
   /** She falls off the treadmill, worn out, when the checks are done. */
   treadmillDone,
-  coronation,
   judge,
   boomerang,
   grazing,

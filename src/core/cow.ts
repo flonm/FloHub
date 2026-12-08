@@ -1,4 +1,16 @@
-import { CONFLICTS, type CowConflict, type CowHaul, HAULS, isConflict, isHaul, pickWeighted, type Rarity } from "./cow-families";
+import {
+  APPROVALS,
+  CONFLICTS,
+  type CowApproval,
+  type CowConflict,
+  type CowHaul,
+  HAULS,
+  isApproval,
+  isConflict,
+  isHaul,
+  pickWeighted,
+  type Rarity,
+} from "./cow-families";
 import { pickByRoll } from "./fun";
 
 /** Lines a cow can say in a show, one picked at random each time. */
@@ -162,7 +174,6 @@ export const MOMENTS = moments({
   treadmill: { label: "Treadmill", lines: ["Waiting for CI…", "Still running…", "Cardio for checks.", "Huff. Puff."] },
   /** The checks are done, and she falls off the treadmill, worn out. */
   treadmillDone: { label: "Off the treadmill", lines: ["Huff… puff… done.", "Checks done. So am I.", "Never again.", "Leg day: over."] },
-  coronation: { label: "The coronation", lines: ["Approved. Bow, peasants.", "Long live the PR.", "Her Royal Moo-jesty.", "Crowned."] },
   judge: { label: "The judge", lines: ["Objection. Line 42.", "Changes requested. Court adjourned.", "Guilty of a missing test.", "Sustained."] },
   boomerang: { label: "Boomerang", lines: ["I'm back!", "Again? Fine.", "Round two.", "Miss me?"] },
   grazing: { label: "Grazing", lines: ["*burp*", "All resolved. Delicious.", "Comments: eaten.", "Nothing left to chew on."] },
@@ -217,7 +228,7 @@ export type CowTrick = keyof typeof TRICKS;
 export type CowMoment = keyof typeof MOMENTS;
 
 /** Anything a cow can show, which the collection counts. */
-export type CowShow = CowTrick | CowMoment | CowConflict | CowHaul;
+export type CowShow = CowTrick | CowMoment | CowConflict | CowHaul | CowApproval;
 
 /** Every trick's name, in the order {@link TRICKS} lists them. */
 export const TRICK_NAMES = Object.keys(TRICKS) as CowTrick[];
@@ -229,17 +240,19 @@ export const MOMENT_NAMES = Object.keys(MOMENTS) as CowMoment[];
 export function showLabel(name: CowShow): string {
   if (isTrick(name)) return TRICKS[name].label;
   if (isConflict(name)) return CONFLICTS[name].label;
+  if (isApproval(name)) return APPROVALS[name].label;
   return isHaul(name) ? HAULS[name].label : MOMENTS[name].label;
 }
 
 /**
  * @param name A show.
- * @returns How hard it is to find: a conflict or haul cow's own rarity, a trick's own where it names one, rare for
+ * @returns How hard it is to find: a conflict, haul or approval cow's own rarity, a trick's own where it names one, rare for
  *   another trick that comes less often than the others, and common for the rest.
  */
 export function rarityOf(name: CowShow): Rarity {
   if (isConflict(name)) return CONFLICTS[name].rarity;
   if (isHaul(name)) return HAULS[name].rarity;
+  if (isApproval(name)) return APPROVALS[name].rarity;
   if (!isTrick(name)) return "common";
   const trick: Trick = TRICKS[name];
   return trick.rarity ?? ((trick.weight ?? 1) < 1 ? "rare" : "common");
@@ -247,7 +260,7 @@ export function rarityOf(name: CowShow): Rarity {
 
 /** @param name A name. @returns Whether it is anything a cow can show. */
 export function isShow(name: string): name is CowShow {
-  return isTrick(name) || isMoment(name) || isConflict(name) || isHaul(name);
+  return isTrick(name) || isMoment(name) || isConflict(name) || isHaul(name) || isApproval(name);
 }
 
 /** @param name A name. @returns Whether it is a trick the merge cow knows. */
@@ -268,6 +281,7 @@ export function isMoment(name: string): name is CowMoment {
 export function lineFor(show: CowShow, roll: number): string {
   if (isTrick(show)) return pickByRoll(TRICKS[show].lines, roll);
   if (isConflict(show)) return pickByRoll(CONFLICTS[show].pairs, roll)[0];
+  if (isApproval(show)) return pickByRoll(APPROVALS[show].lines, roll);
   return pickByRoll(isHaul(show) ? HAULS[show].lines : MOMENTS[show].lines, roll);
 }
 

@@ -1,8 +1,9 @@
 import { pickByRoll } from "./fun";
 
 /**
- * The two families of collectible cows: the ones that squabble over a merge conflict, and the ones that haul a huge
- * diff in. Each time, one of a family comes, picked at random by its rarity, so the viewer collects them over time.
+ * The three families of collectible cows: the ones that squabble over a merge conflict, the ones that haul a huge diff
+ * in, and the ones that celebrate an approval. Each time, one of a family comes, picked at random by its rarity, so
+ * the viewer collects them over time.
  */
 
 /**
@@ -28,8 +29,8 @@ interface Squabble {
   pairs: readonly [ConflictLines, ...ConflictLines[]];
 }
 
-/** A cow that hauls a huge diff in. */
-interface Haul {
+/** A cow that comes on her own and says one line: one that hauls a huge diff in, or one that celebrates an approval. */
+interface Soloist {
   label: string;
   rarity: Rarity;
   lines: readonly [string, ...string[]];
@@ -40,8 +41,8 @@ function squabbles<Name extends string>(table: Record<Name, Squabble>): Record<N
   return table;
 }
 
-/** @param table The hauls by name. @returns The same table, its names kept as a type. */
-function hauls<Name extends string>(table: Record<Name, Haul>): Record<Name, Haul> {
+/** @param table The cows of a family that say one line, by name. @returns The same table, its names kept as a type. */
+function soloists<Name extends string>(table: Record<Name, Soloist>): Record<Name, Soloist> {
   return table;
 }
 
@@ -231,7 +232,7 @@ export const CONFLICTS = squabbles({
 });
 
 /** The cows that come for a huge diff: each hauls something far too heavy in. */
-export const HAULS = hauls({
+export const HAULS = soloists({
   fridge: { label: "The fridge", rarity: "common", lines: ["Small PR, they said.", "Lift with your legs.", "Who packed this?", "Just one more file…"] },
   deadlift: { label: "Dead lift", rarity: "common", lines: ["Light weight!", "One more rep.", "Spot me!", "Do you even diff?"] },
   packMule: { label: "Pack mule", rarity: "common", lines: ["I'm not a mule.", "Every file, all at once.", "Is that a whole folder?", "Mooo-ving on."] },
@@ -252,17 +253,47 @@ export const HAULS = hauls({
   woodenCow: { label: "The wooden cow", rarity: "mythic", lines: ["Just a small refactor.", "Nothing to see here.", "Pay no mind to the hatch.", "Surprise!"] },
 });
 
+/**
+ * The cows that come when a reviewer approves the pull request. Five common, five uncommon, three rare and three
+ * legendary ones bring each common one about once in nine approvals, and the mythic one about once in 860.
+ */
+export const APPROVALS = soloists({
+  coronation: { label: "The coronation", rarity: "common", lines: ["Approved. Bow, peasants.", "Long live the PR.", "Her Royal Moo-jesty.", "Crowned."] },
+  brandingIron: { label: "Branding iron", rarity: "common", lines: ["Officially moo-ved.", "Branded.", "Certified grass-fed.", "Seal of approval. Hot."] },
+  cowbell: { label: "More cowbell", rarity: "common", lines: ["Moo-tual agreement.", "LGTM: Lovely Grass, Tasty Meadow.", "More cowbell!", "Clonk of approval."] },
+  cud: { label: "Happy cud", rarity: "common", lines: ["Chewed it over. Approved.", "Mmm, good diff.", "Ruminated. Approved.", "*chews approvingly*"] },
+  hayConfetti: { label: "Hay confetti", rarity: "common", lines: ["Hay-hay!", "Hay, look: approved!", "Straw-some.", "Bale-ing out to merge."] },
+  milkToast: { label: "Milk toast", rarity: "uncommon", lines: ["To main!", "Cheers, udderly.", "Here's to green checks.", "Bottoms up."] },
+  inspector: { label: "Udderly approved", rarity: "uncommon", lines: ["Grade A.", "Fresh, pasteurised, approved.", "Udderly approved.", "Passes inspection."] },
+  barnBell: { label: "The barn bell", rarity: "uncommon", lines: ["The herd has spoken.", "Everyone to the barn: approved!", "Ding dong, LGTM.", "Moo, moo, moo, moooo."] },
+  udderApplause: { label: "Udder applause", rarity: "uncommon", lines: ["Udder applause.", "Thank you, thank you.", "You're too kind.", "Encore? Moo."] },
+  firstSteps: { label: "First steps", rarity: "uncommon", lines: ["My baby's first LGTM.", "They grow up so fast.", "*sniff* Approved.", "Look, no hooves!"] },
+  blueRibbon: { label: "Blue ribbon", rarity: "rare", lines: ["Best cow, best code.", "The sheep never stood a chance.", "I'd like to thank my reviewer.", "First prize, darling."] },
+  cheeseWheel: { label: "Cheese wheel", rarity: "rare", lines: ["Aged to perfection.", "A gouda PR.", "Brie-lliant.", "Feta than ever."] },
+  weathervane: { label: "Weathervane", rarity: "rare", lines: ["The wind says merge.", "Winds from the east: approved.", "Forecast: green.", "It's blowing my way."] },
+  overTheMoon: { label: "Over the moon", rarity: "legendary", lines: ["Over the moon!", "Hey diddle diddle.", "Moon-shot: approved.", "Ad astra, ad main."] },
+  herdWave: { label: "The wave", rarity: "legendary", lines: ["Sorry, I was late!", "The herd says LGTM!", "Wave for the merge!", "Again! Again!"] },
+  cropCircle: { label: "Crop circle", rarity: "legendary", lines: ["Approved, earthlings.", "Take me to your main.", "We come in peace. And LGTM.", "Greetings from the herd planet."] },
+  milkyWay: { label: "The Milky Way", rarity: "mythic", lines: ["Approved by the cosmos.", "Written in the milk.", "A small spill for a cow…", "The stars say LGTM."] },
+});
+
 /** A cow that comes for a merge conflict. */
 export type CowConflict = keyof typeof CONFLICTS;
 
 /** A cow that comes for a huge diff. */
 export type CowHaul = keyof typeof HAULS;
 
+/** A cow that comes for an approval. */
+export type CowApproval = keyof typeof APPROVALS;
+
 /** Every conflict cow's name, in the order {@link CONFLICTS} lists them. */
 export const CONFLICT_NAMES = Object.keys(CONFLICTS) as CowConflict[];
 
 /** Every haul cow's name, in the order {@link HAULS} lists them. */
 export const HAUL_NAMES = Object.keys(HAULS) as CowHaul[];
+
+/** Every approval cow's name, in the order {@link APPROVALS} lists them. */
+export const APPROVAL_NAMES = Object.keys(APPROVALS) as CowApproval[];
 
 /** @param name A name. @returns Whether it is a cow that comes for a merge conflict. */
 export function isConflict(name: string): name is CowConflict {
@@ -272,6 +303,11 @@ export function isConflict(name: string): name is CowConflict {
 /** @param name A name. @returns Whether it is a cow that comes for a huge diff. */
 export function isHaul(name: string): name is CowHaul {
   return Object.hasOwn(HAULS, name);
+}
+
+/** @param name A name. @returns Whether it is a cow that comes for an approval. */
+export function isApproval(name: string): name is CowApproval {
+  return Object.hasOwn(APPROVALS, name);
 }
 
 /**
@@ -304,6 +340,11 @@ export function pickConflict(previous: CowConflict | undefined, roll: number): C
 /** @param previous The haul cow that came last. @param roll Picks, in [0, 1). @returns The one that comes now. */
 export function pickHaul(previous: CowHaul | undefined, roll: number): CowHaul {
   return pickWeighted(HAUL_NAMES, (name) => RARITY_WEIGHTS[HAULS[name].rarity], previous, roll);
+}
+
+/** @param previous The approval cow that came last. @param roll Picks, in [0, 1). @returns The one that comes now. */
+export function pickApproval(previous: CowApproval | undefined, roll: number): CowApproval {
+  return pickWeighted(APPROVAL_NAMES, (name) => RARITY_WEIGHTS[APPROVALS[name].rarity], previous, roll);
 }
 
 /**

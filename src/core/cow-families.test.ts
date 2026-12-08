@@ -1,12 +1,17 @@
 import { describe, expect, test } from "bun:test";
 import {
+  APPROVAL_NAMES,
+  APPROVALS,
   CONFLICT_NAMES,
   conflictLinesFor,
   CONFLICTS,
+  type CowApproval,
   type CowConflict,
   type CowHaul,
   HAUL_NAMES,
   HAULS,
+  isApproval,
+  pickApproval,
   pickConflict,
   pickHaul,
   pickWeighted,
@@ -51,9 +56,33 @@ describe("the collectible cows", () => {
     expect((hauls.get("pyramid") ?? 0) / (hauls.get("deadlift") ?? 1)).toBeCloseTo(0.01, 2);
   });
 
+  test("the approval cows start with the coronation, and hold 5 common, 5 uncommon, 3 rare, 3 legendary and 1 mythic", () => {
+    expect(APPROVAL_NAMES[0]).toBe("coronation");
+    expect(tally(APPROVAL_NAMES.map((name) => APPROVALS[name].rarity))).toEqual({ common: 5, uncommon: 5, rare: 3, legendary: 3, mythic: 1 });
+  });
+
+  test("an approval brings a common cow about once in nine, and the mythic one about once in 860", () => {
+    const approvals = spread((roll) => pickApproval(undefined, roll));
+    const share = (name: CowApproval): number => (approvals.get(name) ?? 0) / 20_000;
+    expect(share("coronation")).toBeCloseTo(1 / 8.56, 2);
+    expect((approvals.get("herdWave") ?? 0) / (approvals.get("cud") ?? 1)).toBeCloseTo(0.1, 1);
+    expect(share("milkyWay")).toBeCloseTo(1 / 856, 3);
+  });
+
   test("every cow of a family can come", () => {
     expect(new Set(spread((roll) => pickConflict(undefined, roll)).keys())).toEqual(new Set(CONFLICT_NAMES));
     expect(new Set(spread((roll) => pickHaul(undefined, roll)).keys())).toEqual(new Set(HAUL_NAMES));
+    expect(new Set(spread((roll) => pickApproval(undefined, roll)).keys())).toEqual(new Set(APPROVAL_NAMES));
+  });
+
+  test.each<CowApproval>(["coronation", "milkyWay"])("the same approval cow never comes twice in a row: not %p", (previous) => {
+    for (let roll = 0; roll < 1; roll += 0.01) expect(pickApproval(previous, roll)).not.toBe(previous);
+  });
+
+  test("only the approval cows are approval cows, not a name from Object's prototype", () => {
+    expect(APPROVAL_NAMES.every((name) => isApproval(name))).toBe(true);
+    expect(isApproval("fridge")).toBe(false);
+    expect(isApproval("toString")).toBe(false);
   });
 
   test.each<CowHaul>(["fridge", "butler"])("a random pick never brings %p twice in a row, whatever the roll", (previous) => {

@@ -1,5 +1,5 @@
 import { type CowShow, isShow, MOMENT_NAMES, rarityOf, showLabel, TRICK_NAMES } from "./cow";
-import { CONFLICT_NAMES, HAUL_NAMES, type Rarity } from "./cow-families";
+import { APPROVAL_NAMES, CONFLICT_NAMES, HAUL_NAMES, type Rarity } from "./cow-families";
 
 /** The cow collection, in sync storage. */
 export const DEX_KEY = "cowDex";
@@ -126,5 +126,11 @@ export function dexPages(dex: CowDex): DexPage[] {
     const cards = all.filter((entry) => entry.rarity !== "mythic" || entry.count > 0);
     return { title, cards, found: cards.filter((entry) => entry.count > 0).length, hidden: cards.length < all.length };
   };
-  return [page("Merge tricks", TRICK_NAMES), page("Moments", MOMENT_NAMES), page("Merge conflicts", CONFLICT_NAMES), page("Heavy lifting", HAUL_NAMES)];
+  return [
+    page("Merge tricks", TRICK_NAMES),
+    page("Moments", MOMENT_NAMES),
+    page("Approvals", APPROVAL_NAMES),
+    page("Merge conflicts", CONFLICT_NAMES),
+    page("Heavy lifting", HAUL_NAMES),
+  ];
 }

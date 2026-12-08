@@ -103,16 +103,26 @@ export function carryFacts(previous: CowFacts | undefined, next: CowFacts): CowF
 export type CowNews = "merged" | "queued" | "closed" | "ready" | "failed" | "cured" | "changes" | "approved" | "resolved" | "moved";
 
 /** What each piece of news brings, apart from the merge and the merge queue, which bring the merge cow's tricks. */
-export const NEWS_MOMENTS = {
+const NEWS_MOMENTS = {
   closed: "funeral",
   ready: "debutante",
   failed: "vet",
   cured: "cured",
   changes: "judge",
-  approved: "coronation",
   resolved: "grazing",
   moved: "milkBar",
-} as const satisfies Record<Exclude<CowNews, "merged" | "queued">, CowMoment>;
+} as const satisfies Record<Exclude<CowNews, "merged" | "queued" | "approved">, CowMoment>;
+
+/** News that brings one cow with a line of her own: one of the approval cows for an approval, a moment for the rest. */
+export type SoloNews = Exclude<CowNews, "merged" | "queued" | "closed" | "moved">;
+
+/**
+ * @param news News that brings one cow.
+ * @returns The moment it brings, or "approval" for an approval, which brings one of the approval cows, picked by rarity.
+ */
+export function newsCow(news: SoloNews): (typeof NEWS_MOMENTS)[Exclude<SoloNews, "approved">] | "approval" {
+  return news === "approved" ? "approval" : NEWS_MOMENTS[news];
+}
 
 /**
  * @param previous Where the pull request stood last time the bar drew it, or undefined before it knew.

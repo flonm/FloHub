@@ -1,9 +1,11 @@
 import { type CowShow, type CowTrick, lineFor, pickTrick } from "../core/cow";
-import { type ConflictLines, conflictLinesFor, type CowConflict, type CowHaul, isConflict } from "../core/cow-families";
+import { type ConflictLines, conflictLinesFor, type CowApproval, type CowConflict, type CowHaul, isConflict } from "../core/cow-families";
 import type { CowRank } from "../core/cow-dex";
 import { WatchTimer } from "../core/watch-timer";
 import type { Show } from "./cow-parts";
+import { APPROVAL_SHOWS } from "./cow-approval-shows";
 import { DUEL_SHOWS } from "./cow-duel-shows";
+import { milkyWay } from "./cow-mythic-milky-way";
 import { multiverse } from "./cow-mythic-multiverse";
 import { pyramid } from "./cow-mythic-pyramid";
 import { wedding } from "./cow-mythic-wedding";
@@ -21,11 +23,14 @@ const CONFLICT_SHOWS = { ...SQUABBLE_SHOWS, ...DUEL_SHOWS, multiverse, wedding }
 /** The shows of the cows that haul a huge diff in, one for each of them. */
 const HAUL_FAMILY_SHOWS = { ...HAUL_SHOWS, ...FEAT_SHOWS, pyramid, woodenCow } satisfies Record<CowHaul, Show>;
 
+/** The shows of the cows that celebrate an approval, one for each of them. */
+const APPROVAL_FAMILY_SHOWS = { ...APPROVAL_SHOWS, milkyWay } satisfies Record<CowApproval, Show>;
+
 /**
  * Every show by its name: each of the merge cow's tricks, each moment the cows come for on the stage, and each of the
- * collectible cows that come for a merge conflict or a huge diff.
+ * collectible cows that come for a merge conflict, a huge diff or an approval.
  */
-export const SHOWS = { ...TRICK_SHOWS, ...PULL_SHOWS, ...REVIEW_SHOWS, ...CONFLICT_SHOWS, ...HAUL_FAMILY_SHOWS };
+export const SHOWS = { ...TRICK_SHOWS, ...PULL_SHOWS, ...REVIEW_SHOWS, ...CONFLICT_SHOWS, ...HAUL_FAMILY_SHOWS, ...APPROVAL_FAMILY_SHOWS };
 
 /** A show the cows put on. */
 export type ShowName = keyof typeof SHOWS;

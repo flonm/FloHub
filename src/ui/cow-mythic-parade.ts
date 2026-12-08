@@ -1,4 +1,4 @@
-import { actor, bubble, cowHead, cowWith, prop, SANS, type Show } from "./cow-parts";
+import { actor, bubble, cowHead, cowWith, noise, prop, SANS, type Show } from "./cow-parts";
 import { el } from "./dom";
 
 /** How long the film runs. */
@@ -52,12 +52,6 @@ const PALETTE = [ACCENT, SUCCESS, ATTENTION, DANGER, DONE];
 /** @param color A colour. @param percent How much of it. @returns It washed into the page's background. */
 function tint(color: string, percent: number): string {
   return `color-mix(in srgb, ${color} ${percent}%, ${PAPER})`;
-}
-
-/** @param seed Any number. @returns A number from 0 to 1 that looks random but is the same every time. */
-function noise(seed: number): number {
-  const x = Math.sin(seed * 12.9898 + 78.233) * 43_758.5453;
-  return x - Math.floor(x);
 }
 
 /** @param list Some values. @param index Any index. @returns The value at it, wrapping around. */

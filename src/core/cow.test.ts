@@ -15,7 +15,7 @@ import {
   TRICK_NAMES,
   TRICKS,
 } from "./cow";
-import { CONFLICT_NAMES, HAUL_NAMES } from "./cow-families";
+import { APPROVAL_NAMES, CONFLICT_NAMES, HAUL_NAMES } from "./cow-families";
 
 const tricks = TRICK_NAMES;
 
@@ -80,8 +80,19 @@ describe("the merge cow", () => {
     expect(lineFor("fridge", 0)).toBe("Small PR, they said.");
   });
 
+  test("approval cows keep their own rarity, label and lines, the coronation among them rather than the moments", () => {
+    expect(rarityOf("milkyWay")).toBe("mythic");
+    expect(rarityOf("herdWave")).toBe("legendary");
+    expect(rarityOf("coronation")).toBe("common");
+    expect(showLabel("coronation")).toBe("The coronation");
+    expect(showLabel("inspector")).toBe("Udderly approved");
+    expect(lineFor("cheeseWheel", 0)).toBe("Aged to perfection.");
+    expect(lineFor("coronation", 0.999)).toBe("Crowned.");
+    expect(isMoment("coronation")).toBe(false);
+  });
+
   test("every show has a name of its own, so the collection counts each apart", () => {
-    const names = [...tricks, ...MOMENT_NAMES, ...CONFLICT_NAMES, ...HAUL_NAMES];
+    const names = [...tricks, ...MOMENT_NAMES, ...CONFLICT_NAMES, ...HAUL_NAMES, ...APPROVAL_NAMES];
     expect(new Set(names).size).toBe(names.length);
     expect(names.filter((name) => !isShow(name))).toEqual([]);
     expect(isShow("toString")).toBe(false);
