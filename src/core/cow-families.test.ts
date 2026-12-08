@@ -7,7 +7,6 @@ import {
   CONFLICTS,
   type CowApproval,
   type CowConflict,
-  type CowHaul,
   HAUL_NAMES,
   HAULS,
   isApproval,
@@ -45,13 +44,13 @@ describe("the collectible cows", () => {
   });
 
   test("the rarer a cow, the less often she comes: a legendary one a tenth as often as a common one, a mythic one a hundredth", () => {
-    const conflicts = spread((roll) => pickConflict(undefined, roll));
+    const conflicts = spread((roll) => pickConflict(roll));
     const ratio = (rare: CowConflict, common: CowConflict): number => (conflicts.get(rare) ?? 0) / (conflicts.get(common) ?? 1);
     expect(ratio("chess", "tugOfWar")).toBeCloseTo(0.5, 1);
     expect(ratio("joust", "tugOfWar")).toBeCloseTo(0.25, 1);
     expect(ratio("partyHat", "tugOfWar")).toBeCloseTo(0.1, 1);
     expect(ratio("wedding", "tugOfWar")).toBeCloseTo(0.01, 2);
-    const hauls = spread((roll) => pickHaul(undefined, roll));
+    const hauls = spread((roll) => pickHaul(roll));
     expect((hauls.get("butler") ?? 0) / (hauls.get("deadlift") ?? 1)).toBeCloseTo(0.1, 1);
     expect((hauls.get("pyramid") ?? 0) / (hauls.get("deadlift") ?? 1)).toBeCloseTo(0.01, 2);
   });
@@ -62,7 +61,7 @@ describe("the collectible cows", () => {
   });
 
   test("an approval brings a common cow about once in nine, and the mythic one about once in 860", () => {
-    const approvals = spread((roll) => pickApproval(undefined, roll));
+    const approvals = spread((roll) => pickApproval(roll));
     const share = (name: CowApproval): number => (approvals.get(name) ?? 0) / 20_000;
     expect(share("coronation")).toBeCloseTo(1 / 8.56, 2);
     expect((approvals.get("herdWave") ?? 0) / (approvals.get("cud") ?? 1)).toBeCloseTo(0.1, 1);
@@ -70,13 +69,9 @@ describe("the collectible cows", () => {
   });
 
   test("every cow of a family can come", () => {
-    expect(new Set(spread((roll) => pickConflict(undefined, roll)).keys())).toEqual(new Set(CONFLICT_NAMES));
-    expect(new Set(spread((roll) => pickHaul(undefined, roll)).keys())).toEqual(new Set(HAUL_NAMES));
-    expect(new Set(spread((roll) => pickApproval(undefined, roll)).keys())).toEqual(new Set(APPROVAL_NAMES));
-  });
-
-  test.each<CowApproval>(["coronation", "milkyWay"])("the same approval cow never comes twice in a row: not %p", (previous) => {
-    for (let roll = 0; roll < 1; roll += 0.01) expect(pickApproval(previous, roll)).not.toBe(previous);
+    expect(new Set(spread((roll) => pickConflict(roll)).keys())).toEqual(new Set(CONFLICT_NAMES));
+    expect(new Set(spread((roll) => pickHaul(roll)).keys())).toEqual(new Set(HAUL_NAMES));
+    expect(new Set(spread((roll) => pickApproval(roll)).keys())).toEqual(new Set(APPROVAL_NAMES));
   });
 
   test("only the approval cows are approval cows, not a name from Object's prototype", () => {
@@ -85,17 +80,13 @@ describe("the collectible cows", () => {
     expect(isApproval("toString")).toBe(false);
   });
 
-  test.each<CowHaul>(["fridge", "butler"])("a random pick never brings %p twice in a row, whatever the roll", (previous) => {
-    for (let roll = 0; roll < 1; roll += 0.01) expect(pickHaul(previous, roll)).not.toBe(previous);
-  });
-
   test("a roll outside [0, 1) still picks a cow of the family", () => {
-    expect(CONFLICT_NAMES).toContain(pickConflict("conflict", 1));
-    expect(CONFLICT_NAMES).toContain(pickConflict("conflict", -1));
+    expect(CONFLICT_NAMES).toContain(pickConflict(1));
+    expect(CONFLICT_NAMES).toContain(pickConflict(-1));
   });
 
-  test("a family of one brings that one again, rather than none", () => {
-    expect(pickWeighted(["only"], () => 1, "only", 0.5)).toBe("only");
+  test("a family of one brings that one, rather than none", () => {
+    expect(pickWeighted(["only"], () => 1, 0.5)).toBe("only");
   });
 
   test("the roll picks what the two squabbling cows say, as a pair from their own lines", () => {

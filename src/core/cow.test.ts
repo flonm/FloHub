@@ -34,16 +34,12 @@ describe("the merge cow", () => {
   });
 
   test("a random pick can land on every trick", () => {
-    const picked = new Set(Array.from({ length: 10_000 }, (_, index) => pickTrick(undefined, index / 10_000)));
+    const picked = new Set(Array.from({ length: 10_000 }, (_, index) => pickTrick(index / 10_000)));
     expect(new Set(tricks)).toEqual(picked);
   });
 
-  test.each(tricks)("a random pick never repeats %p, whatever the roll", (previous) => {
-    for (let roll = 0; roll < 1; roll += 0.01) expect(pickTrick(previous, roll)).not.toBe(previous);
-  });
-
   test("the UFO and the pixel cow come about a third as often as any other trick, the rival bull a fifth", () => {
-    const picks = Array.from({ length: 10_000 }, (_, index) => pickTrick(undefined, index / 10_000));
+    const picks = Array.from({ length: 10_000 }, (_, index) => pickTrick(index / 10_000));
     const count = (trick: CowTrick): number => picks.filter((picked) => picked === trick).length;
     expect(count("abduction") / count("walk")).toBeCloseTo(0.35, 2);
     expect(count("bake") / count("walk")).toBeCloseTo(0.35, 2);
@@ -51,8 +47,8 @@ describe("the merge cow", () => {
   });
 
   test("a roll outside [0, 1) still picks a trick", () => {
-    expect(tricks).toContain(pickTrick("walk", 1));
-    expect(tricks).toContain(pickTrick("walk", -1));
+    expect(tricks).toContain(pickTrick(1));
+    expect(tricks).toContain(pickTrick(-1));
   });
 
   test("only the tricks that come less often are rare, and shine in the collection; moments are all common", () => {
@@ -66,7 +62,7 @@ describe("the merge cow", () => {
 
   test("a mythic trick comes about once in a thousand merges", () => {
     const rolls = 100_000;
-    const picks = Array.from({ length: rolls }, (_, index) => pickTrick(undefined, index / rolls));
+    const picks = Array.from({ length: rolls }, (_, index) => pickTrick(index / rolls));
     for (const mythic of ["ascension", "parade"] as const) {
       expect(picks.filter((picked) => picked === mythic).length / rolls).toBeCloseTo(0.001, 3);
     }

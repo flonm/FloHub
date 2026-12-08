@@ -313,38 +313,35 @@ export function isApproval(name: string): name is CowApproval {
 /**
  * @param names The candidates, in a fixed order.
  * @param weightOf How often a pick lands on each, next to the others.
- * @param previous The one picked last time, which is never picked again right away, unless it is the only one.
  * @param roll A number in [0, 1), like `Math.random()`, that picks.
  * @returns One of the candidates, picked at random by the weights.
  */
-export function pickWeighted<Name extends string>(names: readonly Name[], weightOf: (name: Name) => number, previous: Name | undefined, roll: number): Name {
-  const others = names.filter((name) => name !== previous);
-  const candidates = others.length > 0 ? others : names;
-  const weights = candidates.map((name) => weightOf(name));
+export function pickWeighted<Name extends string>(names: readonly Name[], weightOf: (name: Name) => number, roll: number): Name {
+  const weights = names.map((name) => weightOf(name));
   let left = Math.min(Math.max(roll, 0), 1 - Number.EPSILON) * weights.reduce((sum, weight) => sum + weight, 0);
-  for (const [index, name] of candidates.entries()) {
+  for (const [index, name] of names.entries()) {
     left -= weights[index] ?? 0;
     if (left < 0) return name;
   }
   // Rounding may leave a sliver of the roll; the last candidate takes it.
-  const last = candidates.at(-1);
+  const last = names.at(-1);
   if (last === undefined) throw new Error("pickWeighted needs at least one name");
   return last;
 }
 
-/** @param previous The conflict cow that came last. @param roll Picks, in [0, 1). @returns The one that comes now. */
-export function pickConflict(previous: CowConflict | undefined, roll: number): CowConflict {
-  return pickWeighted(CONFLICT_NAMES, (name) => RARITY_WEIGHTS[CONFLICTS[name].rarity], previous, roll);
+/** @param roll Picks, in [0, 1): the pull request's own, so it always brings the same one. @returns The conflict cow that comes. */
+export function pickConflict(roll: number): CowConflict {
+  return pickWeighted(CONFLICT_NAMES, (name) => RARITY_WEIGHTS[CONFLICTS[name].rarity], roll);
 }
 
-/** @param previous The haul cow that came last. @param roll Picks, in [0, 1). @returns The one that comes now. */
-export function pickHaul(previous: CowHaul | undefined, roll: number): CowHaul {
-  return pickWeighted(HAUL_NAMES, (name) => RARITY_WEIGHTS[HAULS[name].rarity], previous, roll);
+/** @param roll Picks, in [0, 1): the pull request's own, so it always brings the same one. @returns The haul cow that comes. */
+export function pickHaul(roll: number): CowHaul {
+  return pickWeighted(HAUL_NAMES, (name) => RARITY_WEIGHTS[HAULS[name].rarity], roll);
 }
 
-/** @param previous The approval cow that came last. @param roll Picks, in [0, 1). @returns The one that comes now. */
-export function pickApproval(previous: CowApproval | undefined, roll: number): CowApproval {
-  return pickWeighted(APPROVAL_NAMES, (name) => RARITY_WEIGHTS[APPROVALS[name].rarity], previous, roll);
+/** @param roll Picks, in [0, 1): the pull request's own, so it always brings the same one. @returns The approval cow that comes. */
+export function pickApproval(roll: number): CowApproval {
+  return pickWeighted(APPROVAL_NAMES, (name) => RARITY_WEIGHTS[APPROVALS[name].rarity], roll);
 }
 
 /**

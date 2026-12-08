@@ -14,6 +14,7 @@ import {
   parseReleaseRef,
   parseRepoPullsRef,
   pullKey,
+  pullSeed,
   pullTab,
   type ReleaseRef,
   releaseTagOf,
@@ -38,7 +39,7 @@ import { interdiff } from "./core/interdiff";
 import { deriveStack, type StackView } from "./core/stack";
 import { Toast } from "./ui/toast";
 import { type CowMoment, type CowShow, KONAMI, konamiStep, lineFor, lookOf, showLabel } from "./core/cow";
-import { conflictLinesFor, type CowApproval, type CowConflict, type CowHaul, pickApproval, pickConflict, pickHaul } from "./core/cow-families";
+import { conflictLinesFor, pickApproval, pickConflict, pickHaul } from "./core/cow-families";
 import {
   aheadInQueue,
   arrivalMoment,
@@ -61,7 +62,7 @@ import {
 } from "./core/cow-cues";
 import { DEX_KEY, dexFrom, firstMythic, rankOf, readDex, recordShow } from "./core/cow-dex";
 import { readWardrobe, WARDROBE_KEY, wardrobeFrom } from "./core/wardrobe";
-import { FUN_KEY, funFrom, readFun } from "./core/fun";
+import { FUN_KEY, funFrom, readFun, rollFor } from "./core/fun";
 import { MergeCow, type ShowLines, type ShowName } from "./ui/merge-cow";
 import { ChordHint } from "./ui/chord-hint";
 import { type Landed, nextStop, READING_LINE, type Stop, stopToast } from "./core/steps";
@@ -154,10 +155,6 @@ let lastPull: { key: string; facts: CowFacts } | null = null;
 let cowGreeted = false;
 /** Whether two cows locked horns over the merge conflict of the pull request on screen since the viewer opened it. */
 let conflictShown = false;
-/** The conflict cow, the haul cow and the approval cow that came last, which don't come twice in a row. */
-let lastConflict: CowConflict | undefined;
-let lastHaul: CowHaul | undefined;
-let lastApproval: CowApproval | undefined;
 /** The pull request as GitHub last said, fresh, never from the cache: the cows only come for what GitHub just said. */
 let freshPull: { key: string; overview: Overview } | null = null;
 /** The night the night-shift cow last came, and the day the viewer last watched a merge, kept in local storage. */
@@ -352,7 +349,7 @@ function sync(): void {
     current = null;
     viewedTree.sync(null);
     highlights.sync(null);
-    hidingCow.sync(document, null, Math.random);
+    hidingCow.sync(document, null);
     inline.host.remove();
     updateVisibility();
     favicon.set(null);
@@ -388,7 +385,7 @@ function sync(): void {
   viewedTree.sync(ref);
   highlights.sync(ref);
   // She waits for the stored settings: until they are read, fun mode only seems on.
-  hidingCow.sync(document, fun && cowsReady && isWholeFilesTab(location.pathname) ? pullKey(ref) : null, Math.random);
+  hidingCow.sync(document, fun && cowsReady && isWholeFilesTab(location.pathname) ? pullSeed(ref) : null);
   syncVersions(ref);
   updateVisibility();
 }
@@ -472,7 +469,7 @@ function setFun(on: boolean): void {
   if (!on) {
     cow.stop();
     // She goes at once, not only when the page next changes.
-    hidingCow.sync(document, null, Math.random);
+    hidingCow.sync(document, null);
   }
   toast.fun = on;
   render();
@@ -525,7 +522,7 @@ function moo(): void {
     return;
   }
   if (conflict) {
-    squabble();
+    squabble(current);
     return;
   }
   const news = cowNews(previous, facts);
@@ -553,30 +550,37 @@ function moo(): void {
     case "approved":
     case "resolved": {
       const comer = newsCow(news);
-      if (comer === "approval") approve();
+      if (comer === "approval") approve(current);
       else say(comer);
     }
   }
 }
 
-/** Sends one of the cows that squabble over a merge conflict, picked at random by how rare each is. */
-function squabble(): void {
-  const name = pickConflict(lastConflict, Math.random());
-  lastConflict = name;
+/**
+ * @param ref The pull request a cow comes for.
+ * @param topic What she comes for.
+ * @returns The roll that picks which cow of the family comes: the same on every visit, so reloading the page can't
+ *   bring a rarer one.
+ */
+function pullRoll(ref: PullRef, topic: string): number {
+  return rollFor(`${pullSeed(ref)} ${topic}`);
+}
+
+/** @param ref The pull request on screen. Sends one of the cows that squabble over its merge conflict, picked by how rare each is, the same one each time. */
+function squabble(ref: PullRef): void {
+  const name = pickConflict(pullRoll(ref, "conflict"));
   act(name, conflictLinesFor(name, Math.random()));
 }
 
-/** Sends one of the cows that haul a huge diff in, picked at random by how rare each is. */
-function haul(): void {
-  const name = pickHaul(lastHaul, Math.random());
-  lastHaul = name;
+/** @param ref The pull request on screen. Sends one of the cows that haul its huge diff in, picked by how rare each is, the same one each time. */
+function haul(ref: PullRef): void {
+  const name = pickHaul(pullRoll(ref, "haul"));
   act(name, [lineFor(name, Math.random())]);
 }
 
-/** Sends one of the cows that celebrate an approval, picked at random by how rare each is. */
-function approve(): void {
-  const name = pickApproval(lastApproval, Math.random());
-  lastApproval = name;
+/** @param ref The pull request on screen. Sends one of the cows that celebrate its approval, picked by how rare each is, the same one each time. */
+function approve(ref: PullRef): void {
+  const name = pickApproval(pullRoll(ref, "approval"));
   act(name, [lineFor(name, Math.random())]);
 }
 
@@ -620,11 +624,11 @@ function greetPull(raw: NonNullable<NonNullable<Overview["repository"]>["pullReq
       break;
     }
     case "conflict": {
-      squabble();
+      squabble(current);
       break;
     }
     case "fridge": {
-      haul();
+      haul(current);
       break;
     }
     case "milkBar": {
@@ -668,7 +672,7 @@ function celebrate(news: "merged" | "queued", author: string | null, mergedBy: s
   };
   if (moment) act(moment, [lineFor(moment, Math.random())], true, saw);
   else {
-    cow.perform((trick) => {
+    cow.perform(pullRoll(current, news), (trick) => {
       witness(trick, merged);
       saw();
     });

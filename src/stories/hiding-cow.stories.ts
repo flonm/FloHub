@@ -39,10 +39,9 @@ function diff(spot: number): HTMLElement {
   wrap.append(found, box);
   // Hide her in it once the story is on the page, the way the extension does on GitHub's.
   queueMicrotask(() => {
-    const rolls = [0, spot];
     new HidingCow(() => {
       found.textContent = "You found a hiding cow! She's in your cow collection now.";
-    }).sync(table, "story", () => rolls.shift() ?? 0);
+    }).sync(table, "story", (seed) => (seed.endsWith(" spot") ? spot : 0));
   });
   return wrap;
 }
@@ -53,7 +52,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "About once in 150 visits to the whole Files tab in fun mode, a tiny cow hides in a code cell of the diff and peeks up now and then. Clicking her adds her to the cow collection; she never plays on the stage.",
+          "In about one pull request in 150, in fun mode, a tiny cow hides in a code cell of the whole Files tab's diff and peeks up now and then. Clicking her adds her to the cow collection; she never plays on the stage.",
       },
     },
   },

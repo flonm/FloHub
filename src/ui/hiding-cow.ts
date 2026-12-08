@@ -1,4 +1,5 @@
 import { hidesHere } from "../core/cow-cues";
+import { rollFor } from "../core/fun";
 import { el } from "./dom";
 
 /** The element she hides in, in a code cell of the diff. */
@@ -51,13 +52,14 @@ function hidingCowElement(found: () => void): HTMLElement {
 
 /**
  * Hide and seek: now and then, a tiny cow hides in a code cell of the whole Files tab, for the viewer to spot and click.
- * Once a visit, a roll decides whether she hides, and another where. GitHub draws and redraws the diff as the viewer
- * scrolls, so each sync puts her back if she was taken away with her cell.
+ * The pull request's own rolls decide whether she hides in it, and where, so a reload can't call her into a pull
+ * request she doesn't hide in. GitHub draws and redraws the diff as the viewer scrolls, so each sync puts her back if
+ * she was taken away with her cell.
  */
 export class HidingCow {
-  /** The visit the rolls belong to, or null off the Files tab. */
-  private visit: string | null = null;
-  /** Whether she hides this visit, until she is found. */
+  /** The pull request the rolls belong to, or null off the Files tab. */
+  private pull: string | null = null;
+  /** Whether she hides in it, until she is found. */
   private hides = false;
   /** Where she hides, as a share of the cells on the page. */
   private spot = 0;
@@ -68,15 +70,16 @@ export class HidingCow {
 
   /**
    * @param root Where the diff is: the document.
-   * @param visit The visit to the whole Files tab, by the pull request's key, or null anywhere else or with fun mode off.
-   * @param roll Rolls a number in [0, 1), like `Math.random`.
+   * @param pull The pull request whose whole Files tab is on screen, by the seed of its rolls, or null anywhere else or
+   *   with fun mode off.
+   * @param roll Rolls a number in [0, 1) for a seed, the same one each time, like {@link rollFor}.
    */
-  sync(root: ParentNode, visit: string | null, roll: () => number): void {
-    if (visit !== this.visit) {
+  sync(root: ParentNode, pull: string | null, roll: (seed: string) => number = rollFor): void {
+    if (pull !== this.pull) {
       this.cow?.remove();
-      this.visit = visit;
-      this.hides = visit !== null && hidesHere(roll());
-      this.spot = roll();
+      this.pull = pull;
+      this.hides = pull !== null && hidesHere(roll(`${pull} hide`));
+      this.spot = pull === null ? 0 : roll(`${pull} spot`);
     }
     if (!this.hides || this.cow?.isConnected) return;
     const cells = [...root.querySelectorAll<HTMLElement>(CELLS)];

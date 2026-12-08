@@ -56,3 +56,20 @@ export function withCheer(text: string, roll: number): string {
 export function pickByRoll<T>(list: readonly [T, ...T[]], roll: number): T {
   return list[Math.min(list.length - 1, Math.max(0, Math.floor(roll * list.length)))] ?? list[0];
 }
+
+/**
+ * A roll that belongs to something, such as a pull request and the topic a cow comes for it about: the same seed rolls
+ * the same number every time, so reloading the page brings the same cow, and different seeds spread evenly over [0, 1),
+ * so each cow still comes as often as her rarity says, counted over pull requests.
+ * @param seed What the roll belongs to.
+ * @returns A number in [0, 1), like `Math.random()`.
+ */
+export function rollFor(seed: string): number {
+  /* oxlint-disable no-bitwise -- a hash is made of bitwise steps: FNV-1a, then MurmurHash3's finaliser, so seeds that differ in their last letter land far apart. */
+  let hash = 0x81_1C_9D_C5;
+  for (const char of seed) hash = Math.imul(hash ^ (char.codePointAt(0) ?? 0), 0x01_00_01_93);
+  hash = Math.imul(hash ^ (hash >>> 16), 0x85_EB_CA_6B);
+  hash = Math.imul(hash ^ (hash >>> 13), 0xC2_B2_AE_35);
+  return ((hash ^ (hash >>> 16)) >>> 0) / 2 ** 32;
+  /* oxlint-enable no-bitwise */
+}

@@ -91,12 +91,12 @@ export function markTower(marks: readonly string[], mark: string): string[] {
   return [...marks.filter((kept) => kept.startsWith(today) && kept !== mark), mark];
 }
 
-/** How often a tiny cow hides in the diff of the whole Files tab: once in this many visits, about. */
+/** How often a tiny cow hides in the diff of the whole Files tab: in about one pull request in this many. */
 export const HIDE_ODDS = 150;
 
 /**
- * @param roll A number in [0, 1), like `Math.random()`, rolled once a visit.
- * @returns Whether a tiny cow hides somewhere in the diff this visit, for the viewer to find.
+ * @param roll A number in [0, 1), the pull request's own, the same on every visit.
+ * @returns Whether a tiny cow hides somewhere in its diff, for the viewer to find.
  */
 export function hidesHere(roll: number): boolean {
   return roll < 1 / HIDE_ODDS;

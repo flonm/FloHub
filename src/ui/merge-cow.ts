@@ -187,8 +187,6 @@ export class MergeCow {
   private deckchairTimer: WatchTimer | undefined;
   /** The animations {@link hold} paused while the viewer was away, which it plays on once they are back. */
   private readonly held = new Set<Animation>();
-  /** The trick she performed last, which she doesn't repeat. */
-  private last: CowTrick | undefined;
   /** Whether she is off the treadmill for this run of checks: she gave up on checks that don't finish, or the viewer sent her off. */
   private benched = false;
 
@@ -264,12 +262,12 @@ export class MergeCow {
   }
 
   /**
+   * @param roll Picks the trick, in [0, 1): the pull request's own, so a reload can't swap it for another.
    * @param watched Called with the trick once the viewer saw it to its end.
-   * @returns The trick she performs, picked at random, never the one she did last time.
+   * @returns The trick she performs, picked at random by the weights.
    */
-  perform(watched?: (trick: CowTrick) => void): CowTrick {
-    const trick = pickTrick(this.last, Math.random());
-    this.last = trick;
+  perform(roll: number, watched?: (trick: CowTrick) => void): CowTrick {
+    const trick = pickTrick(roll);
     this.show(trick, [lineFor(trick, Math.random())], () => watched?.(trick));
     return trick;
   }
