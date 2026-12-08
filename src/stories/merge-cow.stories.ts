@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/html-vite";
 import { type CowLook, isTrick, lineFor, MOMENTS, TRICKS } from "../core/cow";
+import { TOWER_HERE, TOWER_MERGED } from "../core/cow-cues";
 import { APPROVALS, conflictLinesFor, CONFLICTS, HAULS, isConflict } from "../core/cow-families";
 import type { CowRank } from "../core/cow-dex";
 import { APPROVAL_SHOWS } from "../ui/cow-approval-shows";
@@ -29,6 +30,8 @@ interface Args {
   rank: CowRank;
   /** How the cows dress for the date: none, December's antlers, or April Fools' horse. */
   look: CowLook | "none";
+  /** What a show that takes more than her line says besides it; left out, an example. */
+  extras?: string[];
 }
 
 const shows = Object.keys(SHOWS) as ShowName[];
@@ -38,17 +41,24 @@ const shows = Object.keys(SHOWS) as ShowName[];
  * @param moo What the cow says, or empty for the show's first line.
  * @returns Every line the show takes, the extra ones filled in with an example.
  */
-function linesFor<Name extends ShowName>(show: Name, moo: string): ShowLines<Name> {
+function linesFor<Name extends ShowName>(show: Name, moo: string, extras?: string[]): ShowLines<Name> {
   const first = (): string => (isTrick(show) ? TRICKS[show].lines[0] : lineFor(show, 0));
   const said = moo || first();
   if (isConflict(show)) {
     const [left, right] = conflictLinesFor(show, 0);
     return [moo || left, right] as ShowLines<Name>;
   }
-  const extra: Partial<Record<ShowName, string>> = { milkBar: "3", funeral: "feat/cow-pyramid" };
-  const more = extra[show];
-  return (more === undefined ? [said] : [said, more]) as ShowLines<Name>;
+  const more = (extras ?? EXTRAS[show]) ?? [];
+  return [said, ...more] as ShowLines<Name>;
 }
+
+/** What the shows that take more than her line say besides it, by example. */
+const EXTRAS: Partial<Record<ShowName, string[]>> = {
+  milkBar: ["3"],
+  funeral: ["feat/cow-pyramid"],
+  deliveryVan: ["bump lodash from 4.17.20 to 4.17.21"],
+  stackTower: ["#480 Add the export schema", `${TOWER_HERE}#482 Wire the export API`, "#484 Add tests for the export"],
+};
 
 let stage: MergeCow | undefined;
 
@@ -57,18 +67,18 @@ let stage: MergeCow | undefined;
  * @returns A line that gives the canvas some height, with a button to play the show again, since the cows perform over
  *   the whole window.
  */
-function cow({ show, moment, moo, rank, look }: Args): HTMLElement {
+function cow({ show, moment, moo, rank, look, extras }: Args): HTMLElement {
   stage?.stop();
   for (const previous of document.querySelectorAll("flohub-merge-cow")) previous.remove();
   stage = new MergeCow();
   stage.setRank(rank);
   stage.setLook(look === "none" ? null : look);
   const held = moment < 0 ? undefined : moment;
-  stage.render(show, linesFor(show, moo), held);
+  stage.render(show, linesFor(show, moo, extras), held);
   const again = el("button", { type: "button" }, "Play again");
   again.addEventListener("click", () => {
     stage?.stop();
-    stage?.render(show, linesFor(show, moo));
+    stage?.render(show, linesFor(show, moo, extras));
   });
   const box = el("div");
   box.append(el("p", {}, `${show}: the cows perform over the whole window.`), again);
@@ -265,6 +275,20 @@ export const Panic: Story = { args: { show: "panic" } };
 export const Rooster: Story = { args: { show: "rooster" } };
 /** The first merge of 1 January: fireworks, and the merge cow in a party hat. */
 export const NewYear: Story = { args: { show: "newYear" } };
+/** A bot's pull request: the delivery van brings the crate the title names. */
+export const DeliveryVan: Story = { args: { show: "deliveryVan" } };
+/** A layer of a stack of three: the tower stands, the opened layer speaks. Once a day for each stack. */
+export const StackTower: Story = { args: { show: "stackTower" } };
+/** A stack of two, the bottom layer opened. */
+export const StackTowerOfTwo: Story = { args: { show: "stackTower", extras: [`${TOWER_HERE}#480 Add the export schema`, "#482 Wire the export API"] } };
+/** A stack of eight: the five layers around the opened one stand. */
+export const StackTowerOfFive: Story = {
+  args: { show: "stackTower", extras: ["#483 Four", "#484 Five", `${TOWER_HERE}#485 Six`, "#486 Seven", "#487 Eight"] },
+};
+/** The bottom layer is merged already: she trots off, and the rest drop a level. */
+export const StackTowerMergedBelow: Story = {
+  args: { show: "stackTower", extras: [`#480 Add the export schema${TOWER_MERGED}`, `${TOWER_HERE}#482 Wire the export API`, "#484 Add tests for the export"] },
+};
 
 // A merge conflict: one of these, at random by rarity.
 
