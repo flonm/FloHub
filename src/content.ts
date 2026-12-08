@@ -15,6 +15,7 @@ import {
   pullKey,
   pullTab,
   type ReleaseRef,
+  releaseTagOf,
   type RepoRef,
 } from "./core/pull-ref";
 import type { Inbox } from "./core/inbox";
@@ -334,7 +335,6 @@ function sync(): void {
   // The DOM types promise a body, but there is none while the page is still parsing.
   if (!(document.body as HTMLElement | null)) return;
   syncRepoPulls(parseRepoPullsRef(location.href));
-  launchRelease(parseReleaseRef(location.href));
   const ref = parsePullRef(location.href);
   if (!ref) {
     if (current) cow.stop();
@@ -344,6 +344,8 @@ function sync(): void {
     inline.host.remove();
     updateVisibility();
     favicon.set(null);
+    // Only once the pull request the viewer left has sent its cows off, or the ship would go with them.
+    launchRelease(parseReleaseRef(location.href));
     return;
   }
 
@@ -718,7 +720,8 @@ function launchRelease(ref: ReleaseRef | null): void {
   if (!ref || !fun || !cowsReady) return;
   const release = newestRelease(ref);
   if (!release) return;
-  const key = `${ref.owner}/${ref.repo}@${release.tag}`;
+  // GitHub takes the repository in any case; the release is the same.
+  const key = `${ref.owner.toLowerCase()}/${ref.repo.toLowerCase()}@${release.tag}`;
   if (launching === key || !launchDue({ key, publishedAt: release.publishedAt }, cowDays.launched, Date.now())) return;
   launching = key;
   act("shipLaunch", [lineFor("shipLaunch", Math.random()), release.tag], false, () => {
@@ -726,20 +729,29 @@ function launchRelease(ref: ReleaseRef | null): void {
   });
 }
 
+/** @param box Part of a releases page. @returns When the first release dated in it was published, if any is. */
+function dateIn(box: Element): string | null {
+  return box.querySelector("relative-time[datetime], local-time[datetime]")?.getAttribute("datetime") ?? null;
+}
+
 /**
- * Reads the newest release a releases page shows: on a release's own page, that release; on the list, the first one.
- * GitHub links each release's tag as /releases/tag/<tag> and dates it with a relative-time element in its section.
+ * Reads the newest release a releases page shows: on a release's own page, that release; on the list, the first one
+ * that is published, a draft above it skipped. GitHub links each release's tag as /releases/tag/<tag> and dates it with
+ * a relative-time element in its section.
  * @param ref The releases page.
- * @returns Its tag and when it was published, the date null while the page is still loading or for a draft; null
- *   when the page shows no release yet.
+ * @returns Its tag and when it was published, the date null while the page is still loading; null when the page shows
+ *   no published release yet.
  */
 function newestRelease(ref: ReleaseRef): { tag: string; publishedAt: string | null } | null {
   const main = document.querySelector("main") ?? document.body;
-  const link = ref.tag === null ? main.querySelector<HTMLAnchorElement>('a[href*="/releases/tag/"]') : null;
-  const tag = ref.tag ?? (link ? decodeURIComponent(/\/releases\/tag\/([^/]+)/u.exec(link.pathname)?.[1] ?? "") : "");
-  if (!tag) return null;
-  const time = (link?.closest("section") ?? main).querySelector("relative-time[datetime], local-time[datetime]");
-  return { tag, publishedAt: time?.getAttribute("datetime") ?? null };
+  if (ref.tag !== null) return { tag: ref.tag, publishedAt: dateIn(main) };
+  for (const link of main.querySelectorAll<HTMLAnchorElement>('a[href*="/releases/tag/"]')) {
+    const tag = releaseTagOf(link.pathname);
+    // Only the release's own section dates it; outside one, a date could be another release's.
+    const section = link.closest("section");
+    if (tag !== null && section) return { tag, publishedAt: dateIn(section) };
+  }
+  return null;
 }
 
 /** Calls the stampede when the viewer types the Konami code on a pull request, in fun mode. */

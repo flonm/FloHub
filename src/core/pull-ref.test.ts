@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { isWholeFilesTab, parsePullRef, parseReleaseRef, parseRepoPullsRef, pullTab } from "./pull-ref";
+import { isWholeFilesTab, parsePullRef, parseReleaseRef, parseRepoPullsRef, pullTab, releaseTagOf } from "./pull-ref";
 
 describe("parsePullRef", () => {
   test.each([
@@ -72,7 +72,12 @@ describe("parseReleaseRef", () => {
   test.each<[string, ReturnType<typeof parseReleaseRef>]>([
     ["https://github.com/o/r/releases", { owner: "o", repo: "r", tag: null }],
     ["https://github.com/o/r/releases/", { owner: "o", repo: "r", tag: null }],
-    ["https://github.com/o/r/releases?page=2", { owner: "o", repo: "r", tag: null }],
+    ["https://github.com/o/r/releases?page=1", { owner: "o", repo: "r", tag: null }],
+    ["https://github.com/o/r/releases?page=2", null],
+    ["https://github.com/o/r/releases/tag/web/v1.2.0", { owner: "o", repo: "r", tag: "web/v1.2.0" }],
+    ["https://github.com/o/r/releases/tag/v2.0.0/", { owner: "o", repo: "r", tag: "v2.0.0" }],
+    ["https://github.com/o/r/releases/tag/50%", null],
+    ["https://github.com/o/r/releases/tag/untagged-1a2b3c", null],
     ["https://github.com/o/r/releases/tag/v2.0.0", { owner: "o", repo: "r", tag: "v2.0.0" }],
     ["https://github.com/o/r/releases/tag/app%402.0.0", { owner: "o", repo: "r", tag: "app@2.0.0" }],
     ["https://github.com/o/r/releases/latest", null],
@@ -82,5 +87,18 @@ describe("parseReleaseRef", () => {
     ["https://gist.github.com/o/r/releases", null],
   ])("%p reads as %p", (href, ref) => {
     expect(parseReleaseRef(href)).toEqual(ref);
+  });
+});
+
+describe("releaseTagOf", () => {
+  test.each<[string, string, string | null]>([
+    ["a tag", "/o/r/releases/tag/v2.0.0", "v2.0.0"],
+    ["a tag with a slash", "/o/r/releases/tag/web/v1", "web/v1"],
+    ["an encoded tag", "/o/r/releases/tag/app%402.0.0", "app@2.0.0"],
+    ["one that doesn't decode", "/o/r/releases/tag/50%", null],
+    ["a draft", "/o/r/releases/tag/untagged-1a2b3c", null],
+    ["no tag", "/o/r/releases", null],
+  ])("%s", (_name, path, tag) => {
+    expect(releaseTagOf(path)).toBe(tag);
   });
 });
