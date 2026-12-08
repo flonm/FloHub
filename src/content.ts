@@ -6,7 +6,18 @@ import { DiffHighlights, type HighlightStatus } from "./ui/diff-highlights";
 import { Favicon, faviconUrl } from "./ui/favicon";
 import { ViewedTree } from "./ui/file-tree";
 import { type Reply, send } from "./api/messages";
-import { isWholeFilesTab, type PullRef, parsePullRef, parseRepoPullsRef, pullKey, pullTab, type RepoRef } from "./core/pull-ref";
+import {
+  isWholeFilesTab,
+  type PullRef,
+  parsePullRef,
+  parseReleaseRef,
+  parseRepoPullsRef,
+  pullKey,
+  pullTab,
+  type ReleaseRef,
+  releaseTagOf,
+  type RepoRef,
+} from "./core/pull-ref";
 import type { Inbox } from "./core/inbox";
 import { type InboxMarks, MARKS_KEY, NO_MARKS, readMarks, setSnooze, snoozeFor, togglePin } from "./core/inbox-marks";
 import { repoInbox, repoViewCounts, type RepoView, viewFromHash } from "./core/repo-views";
@@ -39,6 +50,8 @@ import {
   crateLabel,
   dayOf,
   greetingFor,
+  launchDue,
+  markLaunched,
   markTower,
   mergeMoment,
   newsCow,
@@ -146,7 +159,11 @@ let lastApproval: CowApproval | undefined;
 /** The pull request as GitHub last said, fresh, never from the cache: the cows only come for what GitHub just said. */
 let freshPull: { key: string; overview: Overview } | null = null;
 /** The night the night-shift cow last came, and the day the viewer last watched a merge, kept in local storage. */
-let cowDays: { night: string | null; merge: string | null; towers: string[] } = { night: null, merge: null, towers: [] };
+let cowDays: { night: string | null; merge: string | null; towers: string[]; launched: string[] } = { night: null, merge: null, towers: [], launched: [] };
+/** Whether fun mode and the cow days are read from storage yet, before which no cow comes for a release. */
+let cowsReady = false;
+/** The release the ship cow launched on this page, so she launches it once however often the page changes. */
+let launching: string | null = null;
 const COW_DAYS_KEY = "cowDays";
 /** How many keys of the Konami code the viewer typed in a row. */
 let konami = 0;
@@ -310,6 +327,8 @@ async function restoreSettings(): Promise<void> {
   floating.setMinimized(floatingMinimized);
   pokes = (stored.pokes as Record<string, number> | undefined) ?? {};
   update({ stackCollapsed, ...(current && { pokedAt: pokedAtFor(current) }) });
+  cowsReady = true;
+  launchRelease(parseReleaseRef(location.href));
 }
 
 function sync(): void {
@@ -325,6 +344,8 @@ function sync(): void {
     inline.host.remove();
     updateVisibility();
     favicon.set(null);
+    // Only once the pull request the viewer left has sent its cows off, or the ship would go with them.
+    launchRelease(parseReleaseRef(location.href));
     return;
   }
 
@@ -552,7 +573,7 @@ function say(moment: OneLineShow, watched?: () => void): void {
 }
 
 /** A moment on the stage whose show takes only what its cow says. */
-type OneLineShow = Exclude<CowMoment, "funeral" | "milkBar" | "deliveryVan" | "stackTower" | "hammock" | "mailPile" | "treadmill" | "deckchair" | "treadmillDone">;
+type OneLineShow = Exclude<CowMoment, "funeral" | "milkBar" | "deliveryVan" | "stackTower" | "shipLaunch" | "hammock" | "mailPile" | "treadmill" | "deckchair" | "treadmillDone">;
 
 /** Sends the one cow that greets a pull request the viewer just opened, if it calls for one. */
 function greetPull(raw: NonNullable<NonNullable<Overview["repository"]>["pullRequest"]>, facts: CowFacts, stack: StackView): void {
@@ -677,16 +698,60 @@ function cowDaysFrom(stored: unknown): typeof cowDays {
     night: typeof days.night === "string" ? days.night : null,
     merge: typeof days.merge === "string" ? days.merge : null,
     towers: Array.isArray(days.towers) ? days.towers.filter((mark) => typeof mark === "string") : [],
+    launched: Array.isArray(days.launched) ? days.launched.filter((key) => typeof key === "string") : [],
   };
 }
 
 /**
- * @param days When the night-shift cow last came, the viewer last watched a merge, and which stacks' towers stood
- *   today, kept for the next page.
+ * @param days When the night-shift cow last came, the viewer last watched a merge, which stacks' towers stood today,
+ *   and which releases the ship cow launched, kept for the next page.
  */
 function saveCowDays(days: typeof cowDays): void {
   cowDays = days;
   void chrome.storage.local.set({ [COW_DAYS_KEY]: days });
+}
+
+/**
+ * On a releases page in fun mode, launches the newest release with the ship cow: once, within a day of its
+ * publishing. The page may still be loading, so it looks again each time the page changes until it finds a date.
+ * @param ref The releases page, or null for any other page.
+ */
+function launchRelease(ref: ReleaseRef | null): void {
+  if (!ref || !fun || !cowsReady) return;
+  const release = newestRelease(ref);
+  if (!release) return;
+  // GitHub takes the repository in any case; the release is the same.
+  const key = `${ref.owner.toLowerCase()}/${ref.repo.toLowerCase()}@${release.tag}`;
+  if (launching === key || !launchDue({ key, publishedAt: release.publishedAt }, cowDays.launched, Date.now())) return;
+  launching = key;
+  act("shipLaunch", [lineFor("shipLaunch", Math.random()), release.tag], false, () => {
+    saveCowDays({ ...cowDays, launched: markLaunched(cowDays.launched, key) });
+  });
+}
+
+/** @param box Part of a releases page. @returns When the first release dated in it was published, if any is. */
+function dateIn(box: Element): string | null {
+  return box.querySelector("relative-time[datetime], local-time[datetime]")?.getAttribute("datetime") ?? null;
+}
+
+/**
+ * Reads the newest release a releases page shows: on a release's own page, that release; on the list, the first one
+ * that is published, a draft above it skipped. GitHub links each release's tag as /releases/tag/<tag> and dates it with
+ * a relative-time element in its section.
+ * @param ref The releases page.
+ * @returns Its tag and when it was published, the date null while the page is still loading; null when the page shows
+ *   no published release yet.
+ */
+function newestRelease(ref: ReleaseRef): { tag: string; publishedAt: string | null } | null {
+  const main = document.querySelector("main") ?? document.body;
+  if (ref.tag !== null) return { tag: ref.tag, publishedAt: dateIn(main) };
+  for (const link of main.querySelectorAll<HTMLAnchorElement>('a[href*="/releases/tag/"]')) {
+    const tag = releaseTagOf(link.pathname);
+    // Only the release's own section dates it; outside one, a date could be another release's.
+    const section = link.closest("section");
+    if (tag !== null && section) return { tag, publishedAt: dateIn(section) };
+  }
+  return null;
 }
 
 /** Calls the stampede when the viewer types the Konami code on a pull request, in fun mode. */

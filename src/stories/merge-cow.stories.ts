@@ -57,6 +57,7 @@ const EXTRAS: Partial<Record<ShowName, string[]>> = {
   milkBar: ["3"],
   funeral: ["feat/cow-pyramid"],
   deliveryVan: ["bump lodash from 4.17.20 to 4.17.21"],
+  shipLaunch: ["v2.0.0"],
   stackTower: ["#480 Add the export schema", `${TOWER_HERE}#482 Wire the export API`, "#484 Add tests for the export"],
 };
 
@@ -277,6 +278,10 @@ export const Panic: Story = { args: { show: "panic" } };
 export const Rooster: Story = { args: { show: "rooster" } };
 /** The first merge of 1 January: fireworks, and the merge cow in a party hat. */
 export const NewYear: Story = { args: { show: "newYear" } };
+/** A release published within the day, on the releases page: the ship named for its tag slides into the sea. */
+export const ShipLaunch: Story = { args: { show: "shipLaunch" } };
+/** A long tag: the ship grows to fit it. */
+export const ShipLaunchLongTag: Story = { args: { show: "shipLaunch", extras: ["web-app@12.0.0-beta.3"] } };
 /** A bot's pull request: the delivery van brings the crate the title names. */
 export const DeliveryVan: Story = { args: { show: "deliveryVan" } };
 /** A layer of a stack of three: the tower stands, the opened layer speaks. Once a day for each stack. */

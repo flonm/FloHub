@@ -12,6 +12,9 @@ import {
   crateLabel,
   dayOf,
   greetingFor,
+  LAUNCH_MS,
+  launchDue,
+  markLaunched,
   mergeMoment,
   type MergeContext,
   newsCow,
@@ -336,6 +339,32 @@ describe("the delivery van", () => {
     ["chore(deps): update all non-major dependencies to their latest versions", "update all non-major dependencies to their …"],
   ])("%p's crate says %p", (title, label) => {
     expect(crateLabel(title)).toBe(label);
+  });
+});
+
+describe("the ship launch", () => {
+  const NOW_MS = Date.parse("2026-12-08T12:00:00Z");
+  const RELEASE: { key: string; publishedAt: string | null } = { key: "o/r@v2.0.0", publishedAt: "2026-12-08T11:00:00Z" };
+
+  test.each<[string, Partial<typeof RELEASE>, string[], boolean]>([
+    ["a release published an hour ago", {}, [], true],
+    ["one published a moment short of a day ago", { publishedAt: new Date(NOW_MS - LAUNCH_MS + 1000).toISOString() }, [], true],
+    ["one published a day ago", { publishedAt: new Date(NOW_MS - LAUNCH_MS).toISOString() }, [], false],
+    ["one already launched", {}, ["o/r@v2.0.0"], false],
+    ["another repository's launched release of the same tag", {}, ["o/other@v2.0.0"], true],
+    ["a draft, with no date", { publishedAt: null }, [], false],
+    ["one dated in the future, by a skewed clock", { publishedAt: "2026-12-08T13:00:00Z" }, [], false],
+  ])("%s launches: %p", (_, changes, launched, due) => {
+    expect(launchDue({ ...RELEASE, ...changes }, launched, NOW_MS)).toBe(due);
+  });
+
+  test("the ship cow remembers the last twenty launches, the newest last", () => {
+    const keys = Array.from({ length: 25 }, (_slot, index) => `o/r@v${index}`);
+    let launched: string[] = [];
+    for (const key of keys) launched = markLaunched(launched, key);
+    expect(launched).toEqual(keys.slice(5));
+    expect(markLaunched(launched, "o/r@v10").at(-1)).toBe("o/r@v10");
+    expect(markLaunched(launched, "o/r@v10")).toHaveLength(20);
   });
 });
 

@@ -25,6 +25,47 @@ export function parsePullRef(href: string): PullRef | null {
   return { owner, repo, number: Number(number) };
 }
 
+/** A repository's releases page: the list, or one release by its tag. */
+export interface ReleaseRef extends RepoRef {
+  /** The release's tag on its own page; null on the list, whose newest release comes first. */
+  tag: string | null;
+}
+
+const RELEASES_PATH = /^\/([^/]+)\/([^/]+)\/releases(?:\/tag\/(.+?))?\/?$/u;
+
+/**
+ * Reads the releases page a github.com URL points at.
+ * @param href The page URL.
+ * @returns The repository and, on a release's own page, its tag; null for any other page, the latest release's
+ *   redirect, the new-release form and a later page of the list, whose first release isn't the newest, among them.
+ */
+export function parseReleaseRef(href: string): ReleaseRef | null {
+  const url = new URL(href);
+  if (url.hostname !== "github.com") return null;
+  const match = RELEASES_PATH.exec(url.pathname);
+  if (!match) return null;
+  const [, owner, repo, raw] = match as unknown as [string, string, string, string | undefined];
+  if (raw === undefined) return Number(url.searchParams.get("page") ?? "1") > 1 ? null : { owner, repo, tag: null };
+  const tag = releaseTagOf(url.pathname);
+  return tag === null ? null : { owner, repo, tag };
+}
+
+/**
+ * @param path The path of a release's page or of a link to it.
+ * @returns The release's tag, slashes in it kept; null for any other path, one that doesn't decode among them, and
+ *   for a draft, whose page GitHub names untagged-<hash> until it is published.
+ */
+export function releaseTagOf(path: string): string | null {
+  const raw = /\/releases\/tag\/(.+?)\/?$/u.exec(path)?.[1];
+  if (raw === undefined) return null;
+  try {
+    const tag = decodeURIComponent(raw);
+    return tag.startsWith("untagged-") ? null : tag;
+  } catch {
+    return null;
+  }
+}
+
 const PULLS_PATH = /^\/([^/]+)\/([^/]+)\/pulls(?:\/|$)/u;
 
 /**

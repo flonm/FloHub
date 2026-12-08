@@ -91,6 +91,33 @@ export function markTower(marks: readonly string[], mark: string): string[] {
   return [...marks.filter((kept) => kept.startsWith(today) && kept !== mark), mark];
 }
 
+/** How long after a release is published the ship cow still launches it, in milliseconds. */
+export const LAUNCH_MS = 86_400_000;
+
+/** How many launched releases the ship cow remembers, so a release launches once. */
+const LAUNCHES_KEPT = 20;
+
+/**
+ * @param release The newest release on the page: its key, as owner/repo@tag, and when it was published, as an ISO date.
+ * @param launched The keys of the releases already launched.
+ * @param now The time, in milliseconds.
+ * @returns Whether the ship cow launches it: once, within a day of its publishing. A draft has no date and never does.
+ */
+export function launchDue(release: { key: string; publishedAt: string | null }, launched: readonly string[], now: number): boolean {
+  if (release.publishedAt === null || launched.includes(release.key)) return false;
+  const age = now - Date.parse(release.publishedAt);
+  return age >= 0 && age < LAUNCH_MS;
+}
+
+/**
+ * @param launched The keys of the releases already launched.
+ * @param key The release just launched.
+ * @returns The keys to keep: the last few, this one last.
+ */
+export function markLaunched(launched: readonly string[], key: string): string[] {
+  return [...launched.filter((kept) => kept !== key), key].slice(-LAUNCHES_KEPT);
+}
+
 /** How long a crate's label gets, in characters, before it is cut short. */
 const CRATE_LENGTH = 44;
 
