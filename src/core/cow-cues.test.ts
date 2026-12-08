@@ -12,6 +12,8 @@ import {
   crateLabel,
   dayOf,
   greetingFor,
+  HIDE_ODDS,
+  hidesHere,
   LAUNCH_MS,
   launchDue,
   markLaunched,
@@ -339,6 +341,17 @@ describe("the delivery van", () => {
     ["chore(deps): update all non-major dependencies to their latest versions", "update all non-major dependencies to their …"],
   ])("%p's crate says %p", (title, label) => {
     expect(crateLabel(title)).toBe(label);
+  });
+});
+
+describe("hide and seek", () => {
+  test.each<[string, number, boolean]>([
+    ["the lowest roll", 0, true],
+    ["a roll just under the odds", 1 / HIDE_ODDS - 1e-9, true],
+    ["a roll at the odds", 1 / HIDE_ODDS, false],
+    ["the highest roll", 0.999, false],
+  ])("%s hides a cow: %p", (_, roll, hides) => {
+    expect(hidesHere(roll)).toBe(hides);
   });
 });
 

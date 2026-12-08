@@ -195,6 +195,7 @@ export const MOMENTS = moments({
   deliveryVan: { label: "The delivery van", lines: ["Your udder update has arrived.", "Sign here, please.", "Fresh from the registry.", "Handle with care."] },
   stackTower: { label: "The stack tower", lines: ["We're a stack!", "Hold still down there!", "Don't look down.", "Layer by layer."] },
   shipLaunch: { label: "The ship launch", lines: ["I name this ship…", "Bon voyage!", "Anchors aweigh!", "May she ship well."] },
+  hideAndSeek: { label: "Hide and seek", lines: ["You found me!", "Shh, I was reviewing.", "Tag, you're it.", "Moo. Busted."] },
   hammock: { label: "Hammock", lines: ["Inbox zero. The merge cow is proud of you.", "Nothing to review. Hammock time.", "Coconut break."] },
   mailPile: { label: "Buried in mail", lines: ["Moo… help.", "So many reviews.", "Send cookies.", "I'm under here."] },
 });

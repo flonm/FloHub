@@ -3,6 +3,7 @@ import { moveDone, moveFor, MOVE_WORDS, noMoveReason, type PullMove, pullStatusO
 import { findInlineAnchor, inlineBox } from "./ui/anchor";
 import { POKE_COOLDOWN_MS } from "./ui/reviewer-look";
 import { DiffHighlights, type HighlightStatus } from "./ui/diff-highlights";
+import { HidingCow } from "./ui/hiding-cow";
 import { Favicon, faviconUrl } from "./ui/favicon";
 import { ViewedTree } from "./ui/file-tree";
 import { type Reply, send } from "./api/messages";
@@ -211,6 +212,11 @@ const actions = {
 const inline = new ReviewBar("inline", actions);
 const floating = new ReviewBar("floating", actions);
 const viewedTree = new ViewedTree(notify);
+/** The tiny cow that, now and then, hides in the diff of the whole Files tab. */
+const hidingCow = new HidingCow(() => {
+  witness("hideAndSeek");
+  toast.show("You found a hiding cow! She's in your cow collection now.", "success");
+});
 const highlights = new DiffHighlights((status) => {
   highlight = status;
   update({ highlight });
@@ -328,7 +334,8 @@ async function restoreSettings(): Promise<void> {
   pokes = (stored.pokes as Record<string, number> | undefined) ?? {};
   update({ stackCollapsed, ...(current && { pokedAt: pokedAtFor(current) }) });
   cowsReady = true;
-  launchRelease(parseReleaseRef(location.href));
+  // The cows that waited for the settings, the ship and the hiding cow, may come now.
+  schedule();
 }
 
 function sync(): void {
@@ -341,6 +348,7 @@ function sync(): void {
     current = null;
     viewedTree.sync(null);
     highlights.sync(null);
+    hidingCow.sync(document, null, Math.random);
     inline.host.remove();
     updateVisibility();
     favicon.set(null);
@@ -375,6 +383,8 @@ function sync(): void {
   alignInline();
   viewedTree.sync(ref);
   highlights.sync(ref);
+  // She waits for the stored settings: until they are read, fun mode only seems on.
+  hidingCow.sync(document, fun && cowsReady && isWholeFilesTab(location.pathname) ? pullKey(ref) : null, Math.random);
   syncVersions(ref);
   updateVisibility();
 }
@@ -455,7 +465,11 @@ function isInlineInView(): boolean {
 
 function setFun(on: boolean): void {
   fun = on;
-  if (!on) cow.stop();
+  if (!on) {
+    cow.stop();
+    // She goes at once, not only when the page next changes.
+    hidingCow.sync(document, null, Math.random);
+  }
   toast.fun = on;
   render();
 }
@@ -573,7 +587,7 @@ function say(moment: OneLineShow, watched?: () => void): void {
 }
 
 /** A moment on the stage whose show takes only what its cow says. */
-type OneLineShow = Exclude<CowMoment, "funeral" | "milkBar" | "deliveryVan" | "stackTower" | "shipLaunch" | "hammock" | "mailPile" | "treadmill" | "deckchair" | "treadmillDone">;
+type OneLineShow = Exclude<CowMoment, "funeral" | "milkBar" | "deliveryVan" | "stackTower" | "shipLaunch" | "hideAndSeek" | "hammock" | "mailPile" | "treadmill" | "deckchair" | "treadmillDone">;
 
 /** Sends the one cow that greets a pull request the viewer just opened, if it calls for one. */
 function greetPull(raw: NonNullable<NonNullable<Overview["repository"]>["pullRequest"]>, facts: CowFacts, stack: StackView): void {
