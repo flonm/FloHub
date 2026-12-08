@@ -1,9 +1,14 @@
 import { describe, expect, test } from "bun:test";
-import { MOMENT_NAMES, TRICK_NAMES } from "./cow";
+import { type CowShow, MOMENT_NAMES, rarityOf, TRICK_NAMES } from "./cow";
 import { CONFLICT_NAMES, HAUL_NAMES } from "./cow-families";
-import { BEARD_MERGES, BELL_MERGES, type CowDex, DEX_KEY, dexFrom, dexPages, rankOf, recordShow, witness } from "./cow-dex";
+import { BEARD_MERGES, BELL_MERGES, type CowDex, DEX_KEY, dexFrom, dexPages, firstMythic, rankOf, recordShow, witness } from "./cow-dex";
 
 const EMPTY: CowDex = { seen: {}, merges: 0 };
+
+/** @param names Shows. @returns The ones a page lists before they are found: all but the mythic ones. */
+function unhidden(names: readonly CowShow[]): CowShow[] {
+  return names.filter((name) => rarityOf(name) !== "mythic");
+}
 
 describe("the cow collection", () => {
   test.each<[string, unknown]>([
@@ -51,15 +56,39 @@ describe("the cow collection", () => {
   test("the pages list every trick, moment, conflict cow and haul cow, unnamed until found", () => {
     const [tricks, moments, conflicts, hauls] = dexPages({ seen: { abduction: 2, vet: 1, partyHat: 1, fridge: 3, deadlift: 1 }, merges: 2 });
     expect([tricks, moments, conflicts, hauls].map((page) => page?.title)).toEqual(["Merge tricks", "Moments", "Merge conflicts", "Heavy lifting"]);
-    expect(tricks!.cards.map((card) => card.name)).toEqual(TRICK_NAMES);
+    expect(tricks!.cards.map((card) => card.name)).toEqual(unhidden(TRICK_NAMES));
     expect(moments!.cards.map((card) => card.name)).toEqual(MOMENT_NAMES);
-    expect(conflicts!.cards.map((card) => card.name)).toEqual(CONFLICT_NAMES);
-    expect(hauls!.cards.map((card) => card.name)).toEqual(HAUL_NAMES);
+    expect(conflicts!.cards.map((card) => card.name)).toEqual(unhidden(CONFLICT_NAMES));
+    expect(hauls!.cards.map((card) => card.name)).toEqual(unhidden(HAUL_NAMES));
     expect([tricks, moments, conflicts, hauls].map((page) => page?.found)).toEqual([1, 1, 1, 2]);
     expect(tricks!.cards.find((card) => card.name === "abduction")).toEqual({ name: "abduction", label: "UFO abduction", count: 2, rarity: "rare" });
     expect(tricks!.cards.find((card) => card.name === "bull")).toEqual({ name: "bull", label: null, count: 0, rarity: "rare" });
     expect(conflicts!.cards.find((card) => card.name === "partyHat")).toEqual({ name: "partyHat", label: "The party hat", count: 1, rarity: "legendary" });
     expect(hauls!.cards.find((card) => card.name === "butler")).toEqual({ name: "butler", label: null, count: 0, rarity: "legendary" });
+  });
+
+  test("a mythic card stays off its page until found, and the page only says something is hidden", () => {
+    const [tricks, moments, conflicts, hauls] = dexPages({ seen: { wedding: 1 }, merges: 0 });
+    expect([tricks, moments, conflicts, hauls].map((page) => page?.hidden)).toEqual([true, false, true, true]);
+    expect(conflicts!.cards.map((card) => card.name)).toContain("wedding");
+    expect(conflicts!.cards.map((card) => card.name)).not.toContain("multiverse");
+    expect(conflicts!.cards.find((card) => card.name === "wedding")).toEqual({ name: "wedding", label: "The wedding", count: 1, rarity: "mythic" });
+    expect(tricks!.cards.map((card) => card.name)).not.toContain("parade");
+  });
+
+  test.each<[string, Parameters<typeof firstMythic>[0], number, boolean]>([
+    ["a mythic cow seen for the first time", "wedding", 1, true],
+    ["a mythic cow seen again", "wedding", 2, false],
+    ["a legendary cow seen for the first time", "partyHat", 1, false],
+    ["a mythic merge trick seen for the first time", "parade", 1, true],
+  ])("%s is announced: %p", (_, show, count, announced) => {
+    expect(firstMythic(show, count)).toBe(announced);
+  });
+
+  test("once every mythic card of a page is found, nothing is hidden on it", () => {
+    const conflicts = dexPages({ seen: { wedding: 1, multiverse: 2 }, merges: 0 }).find((page) => page.title === "Merge conflicts");
+    expect(conflicts!.hidden).toBe(false);
+    expect(conflicts!.cards.map((card) => card.name)).toEqual(CONFLICT_NAMES);
   });
 });
 

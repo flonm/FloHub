@@ -4,6 +4,12 @@ import { conflictLinesFor, CONFLICTS, HAULS, isConflict } from "../core/cow-fami
 import type { CowRank } from "../core/cow-dex";
 import { DUEL_SHOWS } from "../ui/cow-duel-shows";
 import { FEAT_SHOWS } from "../ui/cow-feat-shows";
+import { ascension } from "../ui/cow-mythic-ascension";
+import { multiverse } from "../ui/cow-mythic-multiverse";
+import { parade } from "../ui/cow-mythic-parade";
+import { pyramid } from "../ui/cow-mythic-pyramid";
+import { wedding } from "../ui/cow-mythic-wedding";
+import { woodenCow } from "../ui/cow-mythic-wooden-cow";
 import { HAUL_SHOWS } from "../ui/cow-haul-shows";
 import { cowBody } from "../ui/cow-parts";
 import { PULL_SHOWS } from "../ui/cow-pull-shows";
@@ -93,8 +99,9 @@ const GALLERY: [title: string, note: string, names: ShowName[]][] = [
   ["Merge tricks", "One at random when a pull request joins the merge queue or gets merged.", Object.keys(TRICK_SHOWS) as ShowName[]],
   ["News", "When the viewer watches checks, reviews, threads or the state change.", Object.keys(REVIEW_SHOWS) as ShowName[]],
   ["Arrivals and special merges", "Greeting a pull request on opening it, or a merge at a special time.", Object.keys(PULL_SHOWS) as ShowName[]],
-  ["Merge conflicts", "One at random, by rarity, when a pull request conflicts with its base.", Object.keys({ ...SQUABBLE_SHOWS, ...DUEL_SHOWS }) as ShowName[]],
-  ["Heavy lifting", "One at random, by rarity, on opening a pull request of 2,000 changed lines or more.", Object.keys({ ...HAUL_SHOWS, ...FEAT_SHOWS }) as ShowName[]],
+  ["Merge conflicts", "One at random, by rarity, when a pull request conflicts with its base.", Object.keys({ ...SQUABBLE_SHOWS, ...DUEL_SHOWS, multiverse, wedding }) as ShowName[]],
+  ["Heavy lifting", "One at random, by rarity, on opening a pull request of 2,000 changed lines or more.", Object.keys({ ...HAUL_SHOWS, ...FEAT_SHOWS, pyramid, woodenCow }) as ShowName[]],
+  ["Mythic", "About once in a thousand: two for merge conflicts, two for huge diffs, two merge tricks.", Object.keys({ multiverse, wedding, pyramid, woodenCow, ascension, parade }) as ShowName[]],
 ];
 
 /**
@@ -190,6 +197,10 @@ export const Surf: Story = { args: { show: "surf" } };
 export const Bull: Story = { args: { show: "bull" } };
 /** She shakes, asks what is happening to her, and bursts out of a starburst as a pixel-art cow. Rare. */
 export const Bake: Story = { args: { show: "bake" } };
+/** Mythic: a beam of light, a choir, wings, and she rises to become a constellation. */
+export const Ascension: Story = { args: { show: "ascension" } };
+/** Mythic: a ticker-tape parade with a marching band and her on a float. */
+export const Parade: Story = { args: { show: "parade" } };
 /** The transformation held at its flash, the moment the ASCII cow turns into the pixel cow. */
 export const BakeFlash: Story = { args: { show: "bake", moment: 0.385 } };
 
@@ -273,6 +284,10 @@ export const WizardDuel: Story = { args: { show: "wizardDuel" } };
 export const PartyHat: Story = { args: { show: "partyHat" } };
 /** Legendary: two giant cows lock horns over a city of code. */
 export const Colossi: Story = { args: { show: "colossi" } };
+/** Mythic: a rift opens on a hall of mirrored universes, each with its own squabbling pair, and folds back into one. */
+export const Multiverse: Story = { args: { show: "multiverse" } };
+/** Mythic: the squabble ends in love, at a wedding with a cake labelled main. */
+export const Wedding: Story = { args: { show: "wedding" } };
 
 // A huge diff: one of these, at random by rarity.
 
@@ -308,6 +323,10 @@ export const Hoard: Story = { args: { show: "hoard" } };
 export const Butler: Story = { args: { show: "butler" } };
 /** Legendary: a rocket under a heap of crates, counted down and launched. */
 export const Liftoff: Story = { args: { show: "liftoff" } };
+/** Mythic: a crew hauls the last block up a pyramid of code, and the golden capstone lights it up. */
+export const Pyramid: Story = { args: { show: "pyramid" } };
+/** Mythic: a giant wooden cow, tagged as a small refactor, gets past review and lets out every file. */
+export const WoodenCow: Story = { args: { show: "woodenCow" } };
 
 // Her look and her words.
 

@@ -1,4 +1,6 @@
 import type { CowTrick } from "../core/cow";
+import { ascension } from "./cow-mythic-ascension";
+import { parade } from "./cow-mythic-parade";
 import { el } from "./dom";
 import { actor, art, bubble, cowBody, cowHead, type Show } from "./cow-parts";
 import { PIXEL_COW_ANIMATIONS, PIXEL_COW_CELL, PIXEL_COW_FLASH_FRAME, PIXEL_COW_FPS, PIXEL_COW_SHEET } from "./pixel-cow";
@@ -1325,4 +1327,6 @@ export const TRICK_SHOWS: Record<CowTrick, Show> = {
   surf,
   bull,
   bake,
+  ascension,
+  parade,
 };

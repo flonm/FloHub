@@ -137,6 +137,19 @@ export const TRICKS = tricks({
     // As rare as the UFO: a transformation lands harder as a surprise.
     weight: 0.35,
   },
+  ascension: {
+    label: "Ascension",
+    lines: ["I have seen the light.", "Merged, and at peace.", "Up I go.", "Tell main I loved it."],
+    // About once in a thousand merges, next to the others' weights.
+    weight: 0.025,
+    rarity: "mythic",
+  },
+  parade: {
+    label: "The parade",
+    lines: ["A parade? For me?", "Hooray for the merge!", "Strike up the band!", "Ticker tape, please."],
+    weight: 0.025,
+    rarity: "mythic",
+  },
 });
 
 /**
@@ -169,11 +182,16 @@ export const MOMENTS = moments({
   mailPile: { label: "Buried in mail", lines: ["Moo… help.", "So many reviews.", "Send cookies.", "I'm under here."] },
 });
 
-/** A trick's name in the collection, what the merge cow says doing it, and how often a random pick lands on it. */
+/**
+ * A trick's name in the collection, what the merge cow says doing it, how often a random pick lands on it, and how
+ * hard it is to find.
+ */
 interface Trick {
   label: string;
   lines: Lines;
   weight?: number;
+  /** How hard it is to find, where it isn't only rare for its weight below 1. */
+  rarity?: Rarity;
 }
 
 /** A moment's name in the collection, and what is said in it. */
@@ -216,13 +234,15 @@ export function showLabel(name: CowShow): string {
 
 /**
  * @param name A show.
- * @returns How hard it is to find: a conflict or haul cow's own rarity, rare for a trick that comes less often than the
- *   others, and common for the rest.
+ * @returns How hard it is to find: a conflict or haul cow's own rarity, a trick's own where it names one, rare for
+ *   another trick that comes less often than the others, and common for the rest.
  */
 export function rarityOf(name: CowShow): Rarity {
   if (isConflict(name)) return CONFLICTS[name].rarity;
   if (isHaul(name)) return HAULS[name].rarity;
-  return isTrick(name) && (TRICKS[name].weight ?? 1) < 1 ? "rare" : "common";
+  if (!isTrick(name)) return "common";
+  const trick: Trick = TRICKS[name];
+  return trick.rarity ?? ((trick.weight ?? 1) < 1 ? "rare" : "common");
 }
 
 /** @param name A name. @returns Whether it is anything a cow can show. */

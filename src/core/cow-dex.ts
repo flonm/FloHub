@@ -45,6 +45,15 @@ export function witness(dex: CowDex, show: CowShow, merge: boolean): CowDex {
   return { seen: { ...dex.seen, [show]: (dex.seen[show] ?? 0) + 1 }, merges: dex.merges + (merge ? 1 : 0) };
 }
 
+/**
+ * @param show A show the viewer just witnessed.
+ * @param count How often they have seen it now, this time included.
+ * @returns Whether it is a mythic cow they found for the first time, which a toast announces.
+ */
+export function firstMythic(show: CowShow, count: number): boolean {
+  return count === 1 && rarityOf(show) === "mythic";
+}
+
 /** @param merges How many merges the viewer watched. @returns How the merge cow looks for it. */
 export function rankOf(merges: number): CowRank {
   if (merges >= BEARD_MERGES) return "beard";
@@ -94,14 +103,18 @@ export interface DexCard {
 /** One page of the collection: the merge tricks, the moments, or one family of collectible cows. */
 export interface DexPage {
   title: string;
+  /** Its cards, without the mythic ones not found yet. */
   cards: DexCard[];
   found: number;
+  /** Whether a mythic card on it is still hidden, which the page hints at without saying how many. */
+  hidden: boolean;
 }
 
 /**
  * @param dex The collection.
  * @returns Its pages, every card in place, the ones not found yet without a name, so the viewer knows how many are
- *   left but not what they are.
+ *   left but not what they are. A mythic card not found yet isn't there at all; the page only says something is
+ *   hidden on it.
  */
 export function dexPages(dex: CowDex): DexPage[] {
   const card = (name: CowShow): DexCard => {
@@ -109,8 +122,9 @@ export function dexPages(dex: CowDex): DexPage[] {
     return { name, label: count > 0 ? showLabel(name) : null, count, rarity: rarityOf(name) };
   };
   const page = (title: string, names: readonly CowShow[]): DexPage => {
-    const cards = names.map((name) => card(name));
-    return { title, cards, found: cards.filter((entry) => entry.count > 0).length };
+    const all = names.map((name) => card(name));
+    const cards = all.filter((entry) => entry.rarity !== "mythic" || entry.count > 0);
+    return { title, cards, found: cards.filter((entry) => entry.count > 0).length, hidden: cards.length < all.length };
   };
   return [page("Merge tricks", TRICK_NAMES), page("Moments", MOMENT_NAMES), page("Merge conflicts", CONFLICT_NAMES), page("Heavy lifting", HAUL_NAMES)];
 }

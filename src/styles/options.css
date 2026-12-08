@@ -416,13 +416,13 @@ kbd {
   transform: perspective(480px) rotateX(var(--holo-tilt-x, 0deg)) rotateY(var(--holo-tilt-y, 0deg));
   transition: transform 450ms ease-out, box-shadow 450ms ease-out;
 }
-.cow-card[data-found="true"][data-rarity="legendary"][data-holo="on"] {
+.cow-card[data-found="true"]:is([data-rarity="legendary"], [data-rarity="mythic"])[data-holo="on"] {
   z-index: 1;
   box-shadow: inset 0 0 0 1px var(--flo-attention-border), 0 10px 24px rgba(31, 35, 40, 0.22);
   transition: transform 90ms linear, box-shadow 450ms ease-out;
 }
-.cow-card[data-found="true"][data-rarity="legendary"]::before,
-.cow-card[data-found="true"][data-rarity="legendary"]::after {
+.cow-card[data-found="true"]:is([data-rarity="legendary"], [data-rarity="mythic"])::before,
+.cow-card[data-found="true"]:is([data-rarity="legendary"], [data-rarity="mythic"])::after {
   position: absolute;
   inset: 0;
   border-radius: inherit;
@@ -432,7 +432,7 @@ kbd {
   transition: opacity 450ms ease-out;
 }
 /* The sheen: rainbow bands under fine diagonal foil lines, behind the card's words, sliding as the pointer moves. */
-.cow-card[data-found="true"][data-rarity="legendary"]::before {
+.cow-card[data-found="true"]:is([data-rarity="legendary"], [data-rarity="mythic"])::before {
   z-index: -1;
   background:
     repeating-linear-gradient(55deg, transparent 0 5px, rgba(255, 255, 255, 0.28) 5px 6px),
@@ -450,7 +450,7 @@ kbd {
   background-size: 100% 100%, 320% 320%;
 }
 /* The glare and the glitter: a bright spot under the pointer, and specks that drift the other way. */
-.cow-card[data-found="true"][data-rarity="legendary"]::after {
+.cow-card[data-found="true"]:is([data-rarity="legendary"], [data-rarity="mythic"])::after {
   z-index: 2;
   background:
     radial-gradient(circle at var(--holo-x) var(--holo-y), rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0.3) 22%, transparent 55%),
@@ -458,22 +458,62 @@ kbd {
     radial-gradient(circle, rgba(255, 255, 255, 0.7) 0 0.5px, transparent 1px) var(--holo-y) var(--holo-x) / 14px 7px;
   mix-blend-mode: soft-light;
 }
-.cow-card[data-found="true"][data-rarity="legendary"][data-holo="on"]::before {
+.cow-card[data-found="true"]:is([data-rarity="legendary"], [data-rarity="mythic"])[data-holo="on"]::before {
   opacity: calc(0.25 + var(--holo-reach) * 0.3);
 }
 /* A soft halo in the card's own colour keeps its words readable on the foil, in either theme. */
-.cow-card[data-found="true"][data-rarity="legendary"][data-holo="on"] :is(.cow-card-art, .cow-card-name, .cow-card-count, .cow-card-play) {
+.cow-card[data-found="true"]:is([data-rarity="legendary"], [data-rarity="mythic"])[data-holo="on"] :is(.cow-card-art, .cow-card-name, .cow-card-count, .cow-card-play) {
   text-shadow: 0 0 3px var(--flo-bg), 0 0 6px var(--flo-bg);
 }
-.cow-card[data-found="true"][data-rarity="legendary"][data-holo="on"] :is(.cow-card-count, .cow-card-play) {
+.cow-card[data-found="true"]:is([data-rarity="legendary"], [data-rarity="mythic"])[data-holo="on"] :is(.cow-card-count, .cow-card-play) {
   color: var(--flo-fg);
 }
-.cow-card[data-found="true"][data-rarity="legendary"][data-holo="on"]::after {
+.cow-card[data-found="true"]:is([data-rarity="legendary"], [data-rarity="mythic"])[data-holo="on"]::after {
   opacity: 1;
 }
+/*
+ * A mythic card, once found, is a piece of night sky in either theme: deep blue with stars, its words in starlight, and
+ * an edge of gold and rainbow that flows round it. Under the pointer it is foil too, like a legendary card.
+ */
+.cow-card[data-found="true"][data-rarity="mythic"] {
+  isolation: isolate;
+  overflow: hidden;
+  border: 2px solid transparent;
+  background:
+    radial-gradient(circle, rgba(255, 255, 255, 0.9) 0 0.7px, transparent 1.2px) 3px 5px / 23px 19px padding-box,
+    radial-gradient(circle, rgba(255, 255, 255, 0.6) 0 0.5px, transparent 1px) 11px 2px / 13px 17px padding-box,
+    radial-gradient(ellipse at 30% 20%, rgba(130, 80, 223, 0.55), transparent 60%) padding-box,
+    radial-gradient(ellipse at 80% 90%, rgba(9, 105, 218, 0.45), transparent 55%) padding-box,
+    linear-gradient(#0b1026, #1a1240) padding-box,
+    linear-gradient(90deg, #f5c542, #ff7eb6, #7cc4ff, #9cf29c, #f5c542, #ff7eb6, #7cc4ff, #9cf29c, #f5c542) 0 0 / 300% 100% border-box;
+  box-shadow: 0 0 12px rgba(245, 197, 66, 0.35);
+  transform: perspective(480px) rotateX(var(--holo-tilt-x, 0deg)) rotateY(var(--holo-tilt-y, 0deg));
+  transition: transform 450ms ease-out, box-shadow 450ms ease-out;
+  animation: cow-card-mythic 6s linear infinite;
+}
+.cow-card[data-found="true"][data-rarity="mythic"] :is(.cow-card-art, .cow-card-name, .cow-card-play) {
+  color: #fdf6e3;
+}
+.cow-card[data-found="true"][data-rarity="mythic"] .cow-card-count {
+  color: #f5c542;
+}
+.cow-card[data-found="true"][data-rarity="mythic"][data-holo="on"] :is(.cow-card-art, .cow-card-name, .cow-card-count, .cow-card-play) {
+  text-shadow: 0 0 4px #0b1026, 0 0 8px #0b1026;
+}
+.cow-card[data-found="true"][data-rarity="mythic"][data-holo="on"] .cow-card-play {
+  color: #fdf6e3;
+}
+.cow-card[data-found="true"][data-rarity="mythic"][data-holo="on"] .cow-card-count {
+  color: #f5c542;
+}
+@keyframes cow-card-mythic {
+  from { background-position: 3px 5px, 11px 2px, 0 0, 0 0, 0 0, 0 0; }
+  to { background-position: 3px 5px, 11px 2px, 0 0, 0 0, 0 0, -200% 0; }
+}
 @media (prefers-reduced-motion: reduce) {
-  .cow-card[data-found="true"][data-rarity="legendary"] {
+  .cow-card[data-found="true"]:is([data-rarity="legendary"], [data-rarity="mythic"]) {
     transform: none;
+    animation: none;
   }
 }
 /* The merge cow takes GitHub's colours on GitHub; here she takes the page's. */

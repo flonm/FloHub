@@ -25,28 +25,30 @@ function spread<Name extends string>(pick: (roll: number) => Name): Map<Name, nu
 
 /** @param rarities Each cow's rarity. @returns How many of each rarity there are. */
 function tally(rarities: Rarity[]): Record<Rarity, number> {
-  const counts: Record<Rarity, number> = { common: 0, uncommon: 0, rare: 0, legendary: 0 };
+  const counts: Record<Rarity, number> = { common: 0, uncommon: 0, rare: 0, legendary: 0, mythic: 0 };
   for (const rarity of rarities) counts[rarity]++;
   return counts;
 }
 
 describe("the collectible cows", () => {
-  test("each family holds the cow it began with and 15 more: 7 common, 4 uncommon, 3 rare and 2 legendary", () => {
-    const expected = { common: 7, uncommon: 4, rare: 3, legendary: 2 };
+  test("each family holds the cow it began with and 17 more: 7 common, 4 uncommon, 3 rare, 2 legendary and 2 mythic", () => {
+    const expected = { common: 7, uncommon: 4, rare: 3, legendary: 2, mythic: 2 };
     expect(CONFLICT_NAMES[0]).toBe("conflict");
     expect(HAUL_NAMES[0]).toBe("fridge");
     expect(tally(CONFLICT_NAMES.map((name) => CONFLICTS[name].rarity))).toEqual(expected);
     expect(tally(HAUL_NAMES.map((name) => HAULS[name].rarity))).toEqual(expected);
   });
 
-  test("the rarer a cow, the less often she comes: a legendary one a tenth as often as a common one", () => {
+  test("the rarer a cow, the less often she comes: a legendary one a tenth as often as a common one, a mythic one a hundredth", () => {
     const conflicts = spread((roll) => pickConflict(undefined, roll));
     const ratio = (rare: CowConflict, common: CowConflict): number => (conflicts.get(rare) ?? 0) / (conflicts.get(common) ?? 1);
     expect(ratio("chess", "tugOfWar")).toBeCloseTo(0.5, 1);
     expect(ratio("joust", "tugOfWar")).toBeCloseTo(0.25, 1);
     expect(ratio("partyHat", "tugOfWar")).toBeCloseTo(0.1, 1);
+    expect(ratio("wedding", "tugOfWar")).toBeCloseTo(0.01, 2);
     const hauls = spread((roll) => pickHaul(undefined, roll));
     expect((hauls.get("butler") ?? 0) / (hauls.get("deadlift") ?? 1)).toBeCloseTo(0.1, 1);
+    expect((hauls.get("pyramid") ?? 0) / (hauls.get("deadlift") ?? 1)).toBeCloseTo(0.01, 2);
   });
 
   test("every cow of a family can come", () => {
