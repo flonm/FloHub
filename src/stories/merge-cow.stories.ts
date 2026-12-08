@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/html-vite";
-import { isTrick, lineFor, MOMENTS, TRICKS } from "../core/cow";
+import { type CowLook, isTrick, lineFor, MOMENTS, TRICKS } from "../core/cow";
 import { APPROVALS, conflictLinesFor, CONFLICTS, HAULS, isConflict } from "../core/cow-families";
 import type { CowRank } from "../core/cow-dex";
 import { APPROVAL_SHOWS } from "../ui/cow-approval-shows";
@@ -27,6 +27,8 @@ interface Args {
   moment: number;
   moo: string;
   rank: CowRank;
+  /** How the cows dress for the date: none, December's antlers, or April Fools' horse. */
+  look: CowLook | "none";
 }
 
 const shows = Object.keys(SHOWS) as ShowName[];
@@ -55,11 +57,12 @@ let stage: MergeCow | undefined;
  * @returns A line that gives the canvas some height, with a button to play the show again, since the cows perform over
  *   the whole window.
  */
-function cow({ show, moment, moo, rank }: Args): HTMLElement {
+function cow({ show, moment, moo, rank, look }: Args): HTMLElement {
   stage?.stop();
   for (const previous of document.querySelectorAll("flohub-merge-cow")) previous.remove();
   stage = new MergeCow();
   stage.setRank(rank);
+  stage.setLook(look === "none" ? null : look);
   const held = moment < 0 ? undefined : moment;
   stage.render(show, linesFor(show, moo), held);
   const again = el("button", { type: "button" }, "Play again");
@@ -76,12 +79,13 @@ const meta = {
   title: "Fun/Cows",
   tags: ["autodocs"],
   render: cow,
-  args: { show: "walk", moment: -1, moo: "", rank: "calf" },
+  args: { show: "walk", moment: -1, moo: "", rank: "calf", look: "none" },
   argTypes: {
     show: { control: "select", options: shows },
     moment: { control: { type: "range", min: -1, max: 1, step: 0.01 }, description: "Where to hold the show, from 0 to 1; -1 plays it." },
     moo: { control: "text", description: "What the cow says; empty takes the show's first line." },
     rank: { control: "inline-radio", options: ["calf", "bell", "beard"], description: "Her look after 100 and 500 merges." },
+    look: { control: "inline-radio", options: ["none", "antlers", "horse"], description: "How the cows dress for the date: antlers all December, a horse on 1 April." },
   },
   parameters: {
     docs: {
@@ -125,9 +129,14 @@ function gallery(): HTMLElement {
   rank.addEventListener("change", () => {
     herdStage.setRank(rank.value as CowRank);
   });
+  const look = el("select", { "aria-label": "The date's look" });
+  look.append(el("option", { value: "" }, "No costume"), el("option", { value: "antlers" }, "Antlers (December)"), el("option", { value: "horse" }, "Horse (1 April)"));
+  look.addEventListener("change", () => {
+    herdStage.setLook(look.value === "" ? null : (look.value as CowLook));
+  });
   const herd = cowBody();
   herd.style.font = "12px/1.15 monospace";
-  box.append(herd, rank);
+  box.append(herd, rank, look);
   for (const [title, note, names] of GALLERY) {
     const group = el("section");
     group.append(el("h3", { style: "margin: 0 0 2px;" }, `${title} (${names.length})`), el("p", { style: "margin: 0 0 8px; color: var(--fgColor-muted);" }, note));
@@ -254,6 +263,8 @@ export const NightShift: Story = { args: { show: "nightShift" } };
 export const Panic: Story = { args: { show: "panic" } };
 /** The first merge of a morning: she thinks she's a rooster. */
 export const Rooster: Story = { args: { show: "rooster" } };
+/** The first merge of 1 January: fireworks, and the merge cow in a party hat. */
+export const NewYear: Story = { args: { show: "newYear" } };
 
 // A merge conflict: one of these, at random by rarity.
 
@@ -376,6 +387,14 @@ export const MilkyWay: Story = { args: { show: "milkyWay" } };
 export const GoldBell: Story = { args: { rank: "bell", moment: 0.5 } };
 /** After 500 merges she grows a beard too. */
 export const Beard: Story = { args: { rank: "beard", moment: 0.5 } };
+/** All December every cow wears reindeer antlers and a red nose. */
+export const Antlers: Story = { args: { look: "antlers", moment: 0.5 } };
+/** December's antlers on a news cow: the vet and her patient. */
+export const AntlersAtTheVet: Story = { args: { show: "vet", look: "antlers", moment: 0.5 } };
+/** On 1 April every cow is a horse. Nobody says so. */
+export const Horse: Story = { args: { look: "horse", moo: "Moo.", moment: 0.5 } };
+/** April Fools' horses lock horns over a merge conflict, cows' heads and all. */
+export const HorsesInAConflict: Story = { args: { show: "conflict", look: "horse", moment: 0.5 } };
 /** Any moment of any show, held still: pick the show and move the slider. */
 export const Moment: Story = { args: { moment: 0.5 } };
 /** The longest line of all, for the speech bubble's width. */

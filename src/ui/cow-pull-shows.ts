@@ -616,6 +616,56 @@ const rooster: Show = {
   ],
 };
 
+/** The sparks of one firework, as shadows of one dot: eight around it, in the colour its rule sets as `--spark`. */
+const SPARKS = [
+  [0, -40],
+  [28, -28],
+  [40, 0],
+  [28, 28],
+  [0, 40],
+  [-28, 28],
+  [-40, 0],
+  [-28, -28],
+]
+  .map(([x, y]) => `${x}px ${y}px var(--spark)`)
+  .join(", ");
+
+/**
+ * The first merge of a new year: fireworks burst over the page, one after the other, and the year's number glows while
+ * the merge cow, in a party hat, watches them from the middle.
+ */
+const newYear: Show = {
+  ms: 8000,
+  css: `
+.newYear { left: calc(50vw - 100px); animation: newYear-in var(--show) both; }
+.newYear .moo { margin-bottom: 26px; }
+.newYear-hat {
+  position: absolute;
+  left: calc(12px + 7.7em);
+  top: -1.4em;
+  width: 0;
+  height: 0;
+  border-left: 0.7em solid transparent;
+  border-right: 0.7em solid transparent;
+  border-bottom: 1.6em solid var(--fgColor-done, #8250df);
+}
+.newYear-burst { position: absolute; width: 4px; height: 4px; border-radius: 50%; box-shadow: ${SPARKS}; opacity: 0; animation: newYear-burst 2.4s ease-out 3 both; }
+.newYear-b1 { left: 22vw; top: 22vh; --spark: var(--fgColor-danger, #d1242f); }
+.newYear-b2 { left: 62vw; top: 14vh; --spark: var(--fgColor-attention, #9a6700); animation-delay: 700ms; }
+.newYear-b3 { left: 80vw; top: 32vh; --spark: var(--fgColor-done, #8250df); animation-delay: 1400ms; }
+.newYear-year { left: calc(50vw - 60px); bottom: auto; top: 40vh; color: var(--fgColor-default, #1f2328); font: 800 34px/1 ${SANS}; animation: newYear-in var(--show) both; }
+@keyframes newYear-in { 0% { opacity: 0; } 8%, 92% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes newYear-burst { 0% { opacity: 1; scale: 0.1; } 70% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 1.15; } }
+`,
+  build: (moo) => [
+    el("span", { class: "newYear-burst newYear-b1" }),
+    el("span", { class: "newYear-burst newYear-b2" }),
+    el("span", { class: "newYear-burst newYear-b3" }),
+    el("span", { class: "actor newYear-year" }, String(new Date().getFullYear())),
+    actor("newYear", bubble(moo), cowWith(prop("newYear-hat"))),
+  ],
+};
+
 /** The shows that greet a pull request on arrival, or celebrate a merge in place of a trick, by the moment's name. */
 export const PULL_SHOWS = {
   demolition,
@@ -627,4 +677,5 @@ export const PULL_SHOWS = {
   nightShift,
   panic,
   rooster,
+  newYear,
 };

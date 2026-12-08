@@ -25,7 +25,8 @@ export interface Show<Lines extends string[] = [moo: string]> {
  * @returns The cow, facing right, the way she walks. Her eyes can shut: `.eyes .shut` lies over `.eyes .open`, hidden
  *   until a show blinks them. She trots in `.cow`; a show turns, flips or lifts her by `.body` around it, so a pose never
  *   fights the trot. Her gold bell and beard hang hidden under her chin until she earns them, placed in her
- *   own font's units, so they stay under her chin when a show draws her smaller.
+ *   own font's units, so they stay under her chin when a show draws her smaller; her reindeer antlers and red nose
+ *   wait hidden the same way for December.
  */
 export function cowBody(look: { shut?: string; muzzle?: Node } = {}): HTMLElement {
   const cow = el("pre", { class: "cow" });
@@ -37,6 +38,8 @@ export function cowBody(look: { shut?: string; muzzle?: Node } = {}): HTMLElemen
     "\n   | w----||\n   ||     ||",
     el("span", { class: "beard" }),
     el("span", { class: "bell" }, "🔔"),
+    el("span", { class: "antlers" }, String.raw`\|/  \|/`),
+    el("span", { class: "nose" }),
   );
   const body = el("div", { class: "body" });
   body.append(cow);
@@ -45,7 +48,7 @@ export function cowBody(look: { shut?: string; muzzle?: Node } = {}): HTMLElemen
 
 /** @returns Only her head, facing the viewer, with eyes that can shut like {@link cowBody}'s. */
 export function cowHead(): HTMLElement {
-  const head = el("pre", { class: "cow" });
+  const head = el("pre", { class: "cow head" });
   head.append(" ^__^\n (", eyes(), ")\n (__)");
   const body = el("div", { class: "body" });
   body.append(head);

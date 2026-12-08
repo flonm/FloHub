@@ -7,6 +7,7 @@ import {
   KONAMI,
   konamiStep,
   lineFor,
+  lookOf,
   MOMENT_NAMES,
   MOMENTS,
   pickTrick,
@@ -120,6 +121,20 @@ function type(keys: readonly string[]): number {
   for (const key of keys) progress = konamiStep(progress, key);
   return progress;
 }
+
+describe("how the cows dress for the date", () => {
+  test.each<[string, Date, ReturnType<typeof lookOf>]>([
+    ["the last day of November", new Date(2026, 10, 30, 23, 59), null],
+    ["the first of December", new Date(2026, 11, 1, 0, 0), "antlers"],
+    ["New Year's Eve", new Date(2026, 11, 31, 23, 59), "antlers"],
+    ["New Year's Day", new Date(2027, 0, 1, 0, 0), null],
+    ["the last day of March", new Date(2027, 2, 31, 23, 59), null],
+    ["April Fools' Day", new Date(2027, 3, 1, 12, 0), "horse"],
+    ["the second of April", new Date(2027, 3, 2, 0, 0), null],
+  ])("on %s, the look is %p", (_, now, look) => {
+    expect(lookOf(now)).toBe(look);
+  });
+});
 
 describe("the Konami code", () => {
   test("the whole code, in order, completes it", () => {

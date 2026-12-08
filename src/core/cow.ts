@@ -186,6 +186,7 @@ export const MOMENTS = moments({
   nightShift: { label: "Night shift", lines: ["Go to bed.", "*yawn*", "Merge it tomorrow.", "The bugs come out at night."] },
   panic: { label: "Friday panic", lines: ["IT'S FRIDAY!", "Who merges on a Friday?!", "Hold my milk.", "See you Monday. Maybe."] },
   rooster: { label: "The rooster", lines: ["COCK-A-DOODLE-MOO!", "Rise and merge!", "First merge of the day!", "Good moo-rning!"] },
+  newYear: { label: "New Year", lines: ["Happy new moo!", "New year, new main.", "Resolution: fewer nits.", "Three, two, one… merge!"] },
   debutante: { label: "The debutante", lines: ["Ready for review, darling.", "No photos, please.", "Hello, reviewers.", "Draft no more."] },
   funeral: { label: "The funeral", lines: ["It had so much potential.", "Gone too soon.", "Rest in main. Oh wait.", "*sniff*"] },
   stork: { label: "The stork", lines: ["It's a feature!", "Special delivery.", "Congratulations!", "Merged by a friend."] },
@@ -292,6 +293,16 @@ export function lineFor(show: CowShow, roll: number): string {
  */
 export function pickTrick(previous: CowTrick | undefined, roll: number): CowTrick {
   return pickWeighted(TRICK_NAMES, (trick) => TRICKS[trick].weight ?? 1, previous, roll);
+}
+
+/** How the cows dress for the date: reindeer antlers all December, and on 1 April every cow is a horse. */
+export type CowLook = "antlers" | "horse";
+
+/** @param now The viewer's local time. @returns How the cows dress today, or null for no costume. */
+export function lookOf(now: Date): CowLook | null {
+  if (now.getMonth() === 11) return "antlers";
+  if (now.getMonth() === 3 && now.getDate() === 1) return "horse";
+  return null;
 }
 
 /** The keys of the Konami code, as `KeyboardEvent.key` names them, which call the stampede. */
