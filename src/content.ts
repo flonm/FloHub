@@ -3,6 +3,7 @@ import { moveDone, moveFor, MOVE_WORDS, noMoveReason, type PullMove, pullStatusO
 import { findInlineAnchor, inlineBox } from "./ui/anchor";
 import { POKE_COOLDOWN_MS } from "./ui/reviewer-look";
 import { DiffHighlights, type HighlightStatus } from "./ui/diff-highlights";
+import { HidingCow } from "./ui/hiding-cow";
 import { Favicon, faviconUrl } from "./ui/favicon";
 import { ViewedTree } from "./ui/file-tree";
 import { type Reply, send } from "./api/messages";
@@ -211,6 +212,11 @@ const actions = {
 const inline = new ReviewBar("inline", actions);
 const floating = new ReviewBar("floating", actions);
 const viewedTree = new ViewedTree(notify);
+/** The tiny cow that, now and then, hides in the diff of the whole Files tab. */
+const hidingCow = new HidingCow(() => {
+  witness("hideAndSeek");
+  toast.show("You found a hiding cow! She's in your cow collection now.", "success");
+});
 const highlights = new DiffHighlights((status) => {
   highlight = status;
   update({ highlight });
@@ -341,6 +347,7 @@ function sync(): void {
     current = null;
     viewedTree.sync(null);
     highlights.sync(null);
+    hidingCow.sync(document, null, Math.random);
     inline.host.remove();
     updateVisibility();
     favicon.set(null);
@@ -375,6 +382,7 @@ function sync(): void {
   alignInline();
   viewedTree.sync(ref);
   highlights.sync(ref);
+  hidingCow.sync(document, fun && isWholeFilesTab(location.pathname) ? pullKey(ref) : null, Math.random);
   syncVersions(ref);
   updateVisibility();
 }
@@ -573,7 +581,7 @@ function say(moment: OneLineShow, watched?: () => void): void {
 }
 
 /** A moment on the stage whose show takes only what its cow says. */
-type OneLineShow = Exclude<CowMoment, "funeral" | "milkBar" | "deliveryVan" | "stackTower" | "shipLaunch" | "hammock" | "mailPile" | "treadmill" | "deckchair" | "treadmillDone">;
+type OneLineShow = Exclude<CowMoment, "funeral" | "milkBar" | "deliveryVan" | "stackTower" | "shipLaunch" | "hideAndSeek" | "hammock" | "mailPile" | "treadmill" | "deckchair" | "treadmillDone">;
 
 /** Sends the one cow that greets a pull request the viewer just opened, if it calls for one. */
 function greetPull(raw: NonNullable<NonNullable<Overview["repository"]>["pullRequest"]>, facts: CowFacts, stack: StackView): void {

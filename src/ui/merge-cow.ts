@@ -285,7 +285,7 @@ export class MergeCow {
 
   /**
    * Plays a show from the cow collection again, with example lines where it takes more than what its cow says.
-   * @param name The show; one that only the inbox shows plays nothing here.
+   * @param name The show; one that only the inbox shows, or the cow hiding in a diff, plays nothing here.
    */
   replay(name: CowShow): void {
     // A replay is asked for, so it plays even if she was sent off the treadmill before.
@@ -331,7 +331,7 @@ export class MergeCow {
     } else if (name === "treadmillDone") {
       this.treadmill(true, lineFor("treadmill", Math.random()));
       this.treadmill(false, moo);
-    } else if (name !== "hammock" && name !== "mailPile") {
+    } else if (name !== "hammock" && name !== "mailPile" && name !== "hideAndSeek") {
       this.show(name, [moo]);
     }
   }

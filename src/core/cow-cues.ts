@@ -91,6 +91,17 @@ export function markTower(marks: readonly string[], mark: string): string[] {
   return [...marks.filter((kept) => kept.startsWith(today) && kept !== mark), mark];
 }
 
+/** How often a tiny cow hides in the diff of the whole Files tab: once in this many visits, about. */
+export const HIDE_ODDS = 150;
+
+/**
+ * @param roll A number in [0, 1), like `Math.random()`, rolled once a visit.
+ * @returns Whether a tiny cow hides somewhere in the diff this visit, for the viewer to find.
+ */
+export function hidesHere(roll: number): boolean {
+  return roll < 1 / HIDE_ODDS;
+}
+
 /** How long after a release is published the ship cow still launches it, in milliseconds. */
 export const LAUNCH_MS = 86_400_000;
 
