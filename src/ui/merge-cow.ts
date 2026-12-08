@@ -314,6 +314,11 @@ export class MergeCow {
       this.replayTimer = new WatchTimer(2 * SHOWS.deckchair.ms, () => this.clear("corner"), watching());
       return;
     }
+    if (name === "treadmill" || name === "treadmillDone") {
+      // A corner replay starts from an empty corner, so one still up, the deckchair's among them, gives way to it.
+      this.endCorner();
+      this.shadow.querySelector(".corner")?.remove();
+    }
     if (name === "treadmill") {
       // The treadmill loops in the corner while checks run; here she runs two rounds, then falls off.
       this.treadmill(true, moo);
