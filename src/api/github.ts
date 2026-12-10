@@ -33,7 +33,7 @@ fragment StackPull on PullRequest {
       pageInfo { hasNextPage }
       nodes {
         __typename
-        ... on CheckRun { status conclusion checkSuite { app { slug } } }
+        ... on CheckRun { name status conclusion startedAt checkSuite { app { slug } } }
         ... on StatusContext { context state }
       }
     }

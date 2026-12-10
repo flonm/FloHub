@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { checksFailed, checksState, type RawCheckContext, type RawCheckRollup } from "./checks";
+import { checksFailed, checksState, type RawCheckContext, type RawCheckRollup, type RawCheckRun, sameJob } from "./checks";
 
 /** @returns A finished or running check run from an app. */
-function run(app: string, conclusion: string | null): RawCheckContext {
+function run(app: string, conclusion: string | null): RawCheckRun {
   return { __typename: "CheckRun", status: conclusion === null ? "IN_PROGRESS" : "COMPLETED", conclusion, checkSuite: { app: { slug: app } } };
 }
 
@@ -19,6 +19,61 @@ function rollup(state: RawCheckRollup["state"], nodes: (RawCheckContext | null)[
 const RABBIT_FAILED = run("coderabbitai", "FAILURE");
 const RABBIT_FINISHED = run("coderabbitai", "SUCCESS");
 const CI_PASSED = run("github-actions", "SUCCESS");
+
+/** @returns A check run of one name, started at the given minute. */
+function named(name: string, minute: number, conclusion: string | null, app = "github-actions"): RawCheckContext {
+  return { ...run(app, conclusion), name, startedAt: `2026-01-01T10:${String(minute).padStart(2, "0")}:00Z` };
+}
+
+describe("runs a newer run replaced", () => {
+  test("a run cancelled when a newer run of the same check started doesn't fail the pull request", () => {
+    const checks = rollup("FAILURE", [named("title-check", 1, "CANCELLED"), named("title-check", 2, "CANCELLED"), named("title-check", 3, "SUCCESS"), CI_PASSED]);
+    expect(checksState(checks)).toBe("SUCCESS");
+  });
+
+  test("while the newer run is still going, the checks are running", () => {
+    expect(checksState(rollup("FAILURE", [named("title-check", 1, "CANCELLED"), named("title-check", 2, null)]))).toBe("PENDING");
+  });
+
+  test("a cancelled run nothing replaced still fails it", () => {
+    expect(checksState(rollup("FAILURE", [named("title-check", 1, "SUCCESS"), named("title-check", 2, "CANCELLED")]))).toBe("FAILURE");
+  });
+
+  test("another app's run of the same name doesn't replace a cancelled one", () => {
+    expect(checksState(rollup("FAILURE", [named("setup", 1, "CANCELLED"), named("setup", 2, "SUCCESS", "another-ci")]))).toBe("FAILURE");
+  });
+
+  test("a run that failed counts even with a newer run of the same name beside it, which may be another workflow's job", () => {
+    expect(checksState(rollup("FAILURE", [named("setup", 1, "FAILURE"), named("setup", 2, "SUCCESS")]))).toBe("FAILURE");
+  });
+
+  test("a cancelled run stored without its name or start counts as GitHub said", () => {
+    expect(checksState(rollup("FAILURE", [run("github-actions", "CANCELLED"), named("title-check", 2, "SUCCESS")]))).toBe("FAILURE");
+  });
+
+  test("CodeRabbit's failure and a replaced run together still leave the pull request's own checks passed", () => {
+    expect(checksState(rollup("FAILURE", [RABBIT_FAILED, named("release-notes", 1, "CANCELLED"), named("release-notes", 2, "SUCCESS")]))).toBe("SUCCESS");
+  });
+});
+
+describe("which newer run is the same job", () => {
+  test.each([
+    ["build", "build", true],
+    ["build (linux)", "build", true],
+    ["deploy / staging", "deploy", true],
+    ["analyze (typescript)", `analyze (\${{ matrix.language }})`, true],
+    ["test (linux, 22)", `test (\${{ matrix.os }}, \${{ matrix.node }})`, true],
+    ["build-docs", "build", false],
+    ["analyze", `analyze (\${{ matrix.language }})`, false],
+    ["lint", `analyze (\${{ matrix.language }})`, false],
+  ])("%p replaces %p: %p", (later, name, same) => {
+    expect(sameJob(later, name)).toBe(same);
+  });
+
+  test("a matrix job cancelled before it expanded is replaced by the newer run of it", () => {
+    expect(checksState(rollup("FAILURE", [named(`analyze (\${{ matrix.language }})`, 1, "CANCELLED"), named("analyze (typescript)", 2, "SUCCESS")]))).toBe("SUCCESS");
+  });
+});
 
 describe("checks without CodeRabbit's", () => {
   test("a failure only CodeRabbit's check run caused is no failure", () => {
