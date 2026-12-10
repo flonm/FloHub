@@ -1,3 +1,5 @@
+import { checksState, type RawCheckRollup } from "./checks";
+
 export type StackTone = "success" | "attention" | "accent" | "danger" | "done" | "neutral";
 
 const READY_TO_MERGE = "Ready to merge";
@@ -22,7 +24,7 @@ export interface RawStackPull {
   createdAt: string;
   lastEditedAt: string | null;
   mergedAt: string | null;
-  statusCheckRollup: { state: "ERROR" | "EXPECTED" | "FAILURE" | "PENDING" | "SUCCESS" } | null;
+  statusCheckRollup: RawCheckRollup | null;
   /** Missing in overviews and inboxes cached before FloHub asked for it. */
   labels?: { nodes: { name: string }[] };
   /** `__typename` is missing in overviews and inboxes cached before FloHub asked for it. */
@@ -154,7 +156,7 @@ export function deriveStatus(pull: RawStackPull): { tone: StackTone; label: stri
   if (pull.labels?.nodes.some((label) => label.name.toLowerCase() === "do-not-merge")) {
     return { tone: "danger", label: "Do not merge", detail: "Labelled do-not-merge." };
   }
-  const checks = pull.statusCheckRollup?.state;
+  const checks = checksState(pull.statusCheckRollup);
   if (checks === "FAILURE" || checks === "ERROR") return { tone: "danger", label: "Checks failed", detail: null };
 
   const states = new Set<string>();

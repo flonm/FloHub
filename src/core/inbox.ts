@@ -1,3 +1,4 @@
+import { checksFailed } from "./checks";
 import type { ReviewScope } from "./review-scope";
 import type { Verdict } from "./reviewers";
 import { deriveStatus, lastActivity, type RawStackPull, type StackTone } from "./stack";
@@ -417,7 +418,7 @@ function baseTurn(pull: RawInboxPull, viewer: string, kind: "review" | "waiting"
     author: pull.author?.login ?? null,
     draft: pull.isDraft,
     conflict: pull.mergeable === "CONFLICTING",
-    checksFailed: pull.statusCheckRollup?.state === "FAILURE" || pull.statusCheckRollup?.state === "ERROR",
+    checksFailed: checksFailed(pull.statusCheckRollup),
     readyToMerge: label === "Ready to merge",
     needsReview: label === "Needs review",
     asked: kind === "review" ? askedHow(pull.reviewRequestedEvents.nodes, askedThrough(pull, viewer), own?.submittedAt ?? null) : null,

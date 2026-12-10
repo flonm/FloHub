@@ -28,7 +28,17 @@ fragment StackPull on PullRequest {
   createdAt
   lastEditedAt
   mergedAt
-  statusCheckRollup { state }
+  statusCheckRollup {
+    state
+    contexts(first: 100) {
+      pageInfo { hasNextPage }
+      nodes {
+        __typename
+        ... on CheckRun { name status conclusion startedAt checkSuite { app { slug } } }
+        ... on StatusContext { context state }
+      }
+    }
+  }
   labels(first: 20) { nodes { name } }
   latestOpinionatedReviews(first: 20, writersOnly: true) { nodes { state author { __typename login } } }
   reviewThreads(first: 100) { totalCount nodes { isResolved } }
