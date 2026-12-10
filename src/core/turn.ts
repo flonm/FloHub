@@ -1,3 +1,4 @@
+import { checksFailed } from "./checks";
 import type { RawPullRequest } from "./reviewers";
 import { deriveStatus, type RawStackPull } from "./stack";
 
@@ -257,7 +258,7 @@ export function overviewTurnInput(pull: OverviewPull, viewer: string): TurnInput
     author: pull.author?.login ?? null,
     draft: pull.isDraft,
     conflict: pull.mergeable === "CONFLICTING",
-    checksFailed: pull.statusCheckRollup?.state === "FAILURE" || pull.statusCheckRollup?.state === "ERROR",
+    checksFailed: checksFailed(pull.statusCheckRollup),
     readyToMerge: label === "Ready to merge",
     needsReview: label === "Needs review",
     asked: requested.includes(viewer) ? askedAgainInOverview(pull, viewer, lastAt.get(viewer) ?? null) : null,

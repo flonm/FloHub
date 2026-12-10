@@ -1,3 +1,4 @@
+import { checksState, type RawCheckRollup, type RollupState } from "./checks";
 import type { CowMoment } from "./cow";
 import type { PullState } from "./pull-state";
 import type { StackView } from "./stack";
@@ -148,7 +149,7 @@ export interface RawCowPull {
   isInMergeQueue?: boolean;
   mergeable: "MERGEABLE" | "CONFLICTING" | "UNKNOWN";
   reviewDecision: "APPROVED" | "CHANGES_REQUESTED" | "REVIEW_REQUIRED" | null;
-  statusCheckRollup: { state: "ERROR" | "EXPECTED" | "FAILURE" | "PENDING" | "SUCCESS" } | null;
+  statusCheckRollup: RawCheckRollup | null;
   latestOpinionatedReviews: { nodes: { state: string }[] };
   reviewThreads: { nodes: { isResolved: boolean }[] };
   /** Missing in overviews cached before FloHub asked for it. */
@@ -165,15 +166,15 @@ export function cowFactsOf(pull: RawCowPull, state: PullState): CowFacts {
     state,
     inMergeQueue: pull.isInMergeQueue ?? false,
     conflict: pull.mergeable === "CONFLICTING",
-    checks: checksOf(pull.statusCheckRollup?.state),
+    checks: checksOf(checksState(pull.statusCheckRollup)),
     verdict: verdictOf(pull),
     unresolved: pull.reviewThreads.nodes.filter((thread) => !thread.isResolved).length,
     queuePosition: pull.mergeQueueEntry?.position ?? null,
   };
 }
 
-/** @param rollup GitHub's state of all checks. @returns How they stand, for the cows. */
-function checksOf(rollup: NonNullable<RawCowPull["statusCheckRollup"]>["state"] | undefined): CowFacts["checks"] {
+/** @param rollup The state of all checks but CodeRabbit's. @returns How they stand, for the cows. */
+function checksOf(rollup: RollupState | null): CowFacts["checks"] {
   if (rollup === "PENDING" || rollup === "EXPECTED") return "running";
   if (rollup === "SUCCESS") return "passed";
   if (rollup === "FAILURE" || rollup === "ERROR") return "failed";

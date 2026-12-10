@@ -43,6 +43,24 @@ describe("deriveStatus", () => {
     ["do-not-merge label wins over approval", { labels: { nodes: [{ name: "Do-Not-Merge" }] }, reviewDecision: "APPROVED" }, "danger", "Do not merge"],
     ["other labels leave failed checks alone", { labels: { nodes: [{ name: "feature" }] }, statusCheckRollup: { state: "FAILURE" } }, "danger", "Checks failed"],
     ["errored checks", { statusCheckRollup: { state: "ERROR" } }, "danger", "Checks failed"],
+    [
+      "a failure only CodeRabbit's check run caused leaves an approved pull request ready to merge",
+      {
+        reviewDecision: "APPROVED",
+        statusCheckRollup: {
+          state: "FAILURE",
+          contexts: {
+            pageInfo: { hasNextPage: false },
+            nodes: [
+              { __typename: "CheckRun", status: "COMPLETED", conclusion: "SUCCESS", checkSuite: { app: { slug: "github-actions" } } },
+              { __typename: "CheckRun", status: "COMPLETED", conclusion: "FAILURE", checkSuite: { app: { slug: "coderabbitai" } } },
+            ],
+          },
+        },
+      },
+      "success",
+      "Ready to merge",
+    ],
     ["changes requested", { reviewDecision: "CHANGES_REQUESTED" }, "attention", "Changes requested"],
     ["ready to merge with no checks", { reviewDecision: "APPROVED", statusCheckRollup: null }, "success", "Ready to merge"],
     ["review required", { reviewDecision: "REVIEW_REQUIRED" }, "accent", "Needs review"],
