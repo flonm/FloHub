@@ -397,6 +397,27 @@ export const SinceTheViewersReview: Story = { render: () => view(3) };
  */
 export const ManyFiles: Story = { render: () => view(3, MANY_PATCHES) };
 
+/** Each version also bumps a lock file, which GitHub calls generated. */
+const GENERATED_PATCHES: Record<string, VersionPatch> = Object.fromEntries(
+  Object.entries(PATCHES).map(([head, patch], index) => [
+    head,
+    {
+      ...patch,
+      files: [
+        ...patch.files,
+        { filename: "bun.lock", status: "modified", sha: `lock${index}`, patch: `@@ -1,3 +1,3 @@\n {\n-  "lockfileVersion": ${index},\n+  "lockfileVersion": ${index + 1},\n }\n` },
+      ],
+      generated: ["bun.lock"],
+    },
+  ]),
+);
+
+/**
+ * A lock file GitHub calls generated, like one `.gitattributes` marks `linguist-generated`: it starts folded with a
+ * Generated chip, as in GitHub's own diff, and stays in the file tree, where a click opens it.
+ */
+export const GeneratedFile: Story = { render: () => view(3, GENERATED_PATCHES) };
+
 /** The history could not be read. */
 export const Fails: Story = { render: () => view("failing") };
 

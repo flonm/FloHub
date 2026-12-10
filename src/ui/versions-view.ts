@@ -21,6 +21,7 @@ import {
   versionDiff,
 } from "../core/interdiff";
 import { buildPathTree, filesInOrder, type PathNode } from "../core/path-tree";
+import { isGeneratedFile } from "../core/generated";
 import {
   commentableLine,
   commentRange,
@@ -2546,7 +2547,9 @@ function renderFile(
   onAdd?: (index: number, extend: boolean) => void,
 ): { section: HTMLDetailsElement; row: (index: number) => HTMLElement | null } {
   const change = fileVerdict(file);
-  const details = el("details", { class: "file", open: "" });
+  // Like GitHub's diff, a file GitHub calls generated starts folded.
+  const generated = isGeneratedFile(file, context.after, context.before);
+  const details = el("details", { class: "file", ...(!generated && { open: "" }) });
   const head = el("summary");
   const path = el("span", { class: "path" });
   if (file.oldPath) path.append(el("span", { class: "old-path" }, `${file.oldPath} → `));
@@ -2556,6 +2559,9 @@ function renderFile(
     const chip = el("span", { class: "chip", "data-mark": mark }, label);
     if (mark !== " ") chip.prepend(el("span", { class: "visually-hidden" }, `${outerLabel(mark, context)}: `));
     head.append(chip);
+  }
+  if (generated) {
+    head.append(el("span", { class: "chip", "data-tip": "GitHub calls this file generated, so it starts folded, as in GitHub's own diff" }, "Generated"));
   }
   head.append(renderStat(file));
   const view = viewLink(file, context);

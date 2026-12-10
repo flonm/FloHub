@@ -8,6 +8,7 @@ import type { RawStack, RawStackPull } from "../core/stack";
 import type { RawReviewRequestEvent, RawTurnThread } from "../core/turn";
 import type { ViewedFile, ViewedFiles } from "../core/viewed";
 import { type CommentLink, type CommentPlace, threadNumber } from "../core/comment-jump";
+import { generatedPaths, type RawTree, treeLookups } from "../core/generated";
 import type { ReviewAction, ReviewDiscussion } from "../core/threads";
 import type { VersionFile } from "../core/interdiff";
 import { baseBranches, deriveVersions, pickBase, type RawBasePull, type RawForcePushes, type RawVersionPull, type VersionHistory } from "../core/versions";
@@ -293,6 +294,11 @@ export interface VersionPatch {
    * the lines GitHub's diff has, which a new review comment has to be on.
    */
   base: string;
+  /**
+   * The changed files GitHub calls generated and folds in its diff, like lock files or ones `.gitattributes` marks
+   * `linguist-generated`; missing when GitHub couldn't say.
+   */
+  generated?: string[];
 }
 
 export type Overview = RawOverview & {
@@ -405,13 +411,46 @@ export async function fetchVersionPatch(ref: PullRef, head: string, bases: strin
   const compare = compares[pickBase(compares.map((each) => ({ onBase: isOnBase(each), aheadBy: each.ahead_by })))];
   if (!compare) throw new GitHubError("failed", `Could not compare ${head.slice(0, 7)} with its base.`);
   const files = (compare.files ?? []).map((file) => toVersionFile(file));
+  let generated: string[] | null = null;
+  try {
+    generated = await fetchGenerated(ref, files, head, compare.merge_base_commit.sha);
+  } catch {
+    // Without GitHub's word on which files are generated, none is folded, and the patch is asked for again next time.
+  }
   return {
     mergeBase: compare.merge_base_commit.sha,
     onBase: isOnBase(compare),
     files,
     truncated: files.length >= MAX_COMPARE_FILES,
     base: compare.base,
+    ...(generated && { generated }),
   };
+}
+
+/** Directories asked about in one query, so a pull request of hundreds of files stays within GitHub's query limits. */
+const TREES_PER_QUERY = 50;
+
+/**
+ * @param ref The pull request.
+ * @param files A version's changed files.
+ * @param head The version's commit.
+ * @param mergeBase The commit it is diffed against, which still has the files it removes.
+ * @returns The files GitHub calls generated, as it decides for its own diff.
+ */
+async function fetchGenerated(ref: PullRef, files: VersionFile[], head: string, mergeBase: string): Promise<string[]> {
+  const lookups = treeLookups(files, head, mergeBase);
+  const chunks = chunk(lookups, TREES_PER_QUERY);
+  const answers = await Promise.all(
+    chunks.map(async (lookupsInChunk) => {
+      const parameters = lookupsInChunk.map((_, index) => `$e${index}: String!`).join(", ");
+      const fields = lookupsInChunk.map((_, index) => `t${index}: object(expression: $e${index}) { ... on Tree { entries { path isGenerated } } }`);
+      const query = `query ($owner: String!, $name: String!, ${parameters}) { repository(owner: $owner, name: $name) { ${fields.join(" ")} } }`;
+      const variables = Object.fromEntries(lookupsInChunk.map((lookup, index) => [`e${index}`, lookup.expression]));
+      const { data } = await graphql<{ repository: Record<string, RawTree> | null }>(query, { owner: ref.owner, name: ref.repo, ...variables });
+      return generatedPaths(lookupsInChunk, lookupsInChunk.map((_, index) => data.repository?.[`t${index}`] ?? null));
+    }),
+  );
+  return answers.flat();
 }
 
 async function fetchCompare(ref: PullRef, base: string, head: string): Promise<RawCompare> {
