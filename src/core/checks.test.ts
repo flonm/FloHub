@@ -43,8 +43,24 @@ describe("runs a newer run replaced", () => {
     expect(checksState(rollup("FAILURE", [named("setup", 1, "CANCELLED"), named("setup", 2, "SUCCESS", "another-ci")]))).toBe("FAILURE");
   });
 
-  test("a run that failed counts even with a newer run of the same name beside it, which may be another workflow's job", () => {
-    expect(checksState(rollup("FAILURE", [named("setup", 1, "FAILURE"), named("setup", 2, "SUCCESS")]))).toBe("FAILURE");
+  test("a run that failed and ran again counts no more, as a title check after the title was fixed", () => {
+    expect(checksState(rollup("FAILURE", [named("title-check", 1, "FAILURE"), named("title-check", 2, "SUCCESS"), CI_PASSED]))).toBe("SUCCESS");
+  });
+
+  test("a failed run whose newer run is still going leaves the checks running", () => {
+    expect(checksState(rollup("FAILURE", [named("title-check", 1, "FAILURE"), named("title-check", 2, null)]))).toBe("PENDING");
+  });
+
+  test("a newer run that failed again still fails it", () => {
+    expect(checksState(rollup("FAILURE", [named("title-check", 1, "FAILURE"), named("title-check", 2, "FAILURE")]))).toBe("FAILURE");
+  });
+
+  test("another leg of a matrix doesn't replace a failed one", () => {
+    expect(checksState(rollup("FAILURE", [named("build (linux)", 1, "FAILURE"), named("build (mac)", 2, "SUCCESS")]))).toBe("FAILURE");
+  });
+
+  test("another app's run of the same name doesn't replace a failed one", () => {
+    expect(checksState(rollup("FAILURE", [named("setup", 1, "FAILURE"), named("setup", 2, "SUCCESS", "another-ci")]))).toBe("FAILURE");
   });
 
   test("a cancelled run stored without its name or start counts as GitHub said", () => {

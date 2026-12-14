@@ -59,13 +59,14 @@ export function sameJob(later: string, name: string): boolean {
 /**
  * @param run A check run.
  * @param runs Every check run of the pull request's head.
- * @returns Whether it was cancelled because a newer run of the same check replaced it, as a workflow that cancels its
- *   runs in progress does on each push or edit. GitHub's rollup still counts such a run as failed, though its merge
- *   box looks at the newer run only. Another app's run or another job's doesn't replace it (see {@link sameJob}), and a
- *   run that failed always counts, even with a newer one beside it: two workflows may both have a job of that name.
+ * @returns Whether a newer run of the same job replaced it: one cancelled as a workflow that cancels its runs in
+ *   progress does on each push or edit, or one that failed and ran again, like a title check after the title was
+ *   fixed. GitHub's rollup still counts such a run, though its merge box looks at the newest run of each check only,
+ *   which it tells apart by app and name, as here. Another app's run or another job's doesn't replace it (see
+ *   {@link sameJob}).
  */
 function isReplaced(run: RawCheckRun, runs: readonly RawCheckRun[]): boolean {
-  if (run.conclusion !== "CANCELLED" || !run.name || !run.startedAt) return false;
+  if (!run.name || !run.startedAt) return false;
   const { name, startedAt } = run;
   const app = run.checkSuite?.app?.slug;
   return runs.some((other) => other !== run && other.checkSuite?.app?.slug === app && (other.startedAt ?? "") > startedAt && sameJob(other.name ?? "", name));
