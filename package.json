@@ -40,7 +40,7 @@
     "lint-staged": "^17.7.0",
     "oxlint": "^1.92.0",
     "oxlint-tsgolint": "^7.0.2006",
-    "playwright": "1.65.1",
+    "playwright": "1.66.1",
     "storybook": "11.0.4",
     "typescript": "^7.0.2",
     "typescript-eslint": "^8.74.0",
